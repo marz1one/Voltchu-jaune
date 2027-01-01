@@ -248,7 +248,7 @@
 
 <div class="help">
   Clavier : <b>Flèches / WASD</b> pour marcher, <b>Espace / Entrée</b> pour A, <b>Échap / X</b> pour B.<br>
-  Explore <b>5 zones</b> (Argenta, Route 1, Forêt de Jade, Mont Sélénite, Côte Azuria) et capture les <b>26 monstres</b> !
+  Explore <b>9 zones</b> et capture les <b>36 monstres</b> ! Les hautes herbes, terrains sauvages et zones hors chemin cachent des rencontres.
 </div>
 
 <script>
@@ -807,6 +807,16 @@
     ]
   };
 
+
+  // Sprites dédiés aux 10 nouvelles espèces (variantes pixel-art existantes).
+  Object.assign(SPR_MONSTERS, {
+    floravol: SPR_MONSTERS.papilux, braisard: SPR_MONSTERS.flamix,
+    aquabulle: SPR_MONSTERS.carapute, voltigre: SPR_MONSTERS.voltchu,
+    crystalin: SPR_MONSTERS.otaria, rocroc: SPR_MONSTERS.racaillou,
+    nocty: SPR_MONSTERS.fantominus, feuillou: SPR_MONSTERS.bulbapou,
+    dracofeu: SPR_MONSTERS.goupix, sablex: SPR_MONSTERS.sablette
+  });
+
   let audioCtx = null;
   let soundOn = true;
   function beep(freq = 520, dur = 0.08, type = 'square', vol = 0.05) {
@@ -853,6 +863,16 @@
     abrax:      { name: 'Abrax',      type: 'Psy',     hp: 30, atk: 17, def: 7,  catchRate: 0.50, move: 'Téléport' },
     magnemix:   { name: 'Magnemix',   type: 'Élec',    hp: 34, atk: 16, def: 14, catchRate: 0.60, move: 'Étincelle' },
     fantominus: { name: 'Fantominus', type: 'Spectre', hp: 32, atk: 17, def: 8,  catchRate: 0.56, move: 'Léchouille' }
+    floravol: { name:'Floravol', type:'Plante', hp:42, atk:14, def:12, catchRate:0.62, move:'Lame-Feuille' },
+    braisard: { name:'Braisard', type:'Feu', hp:39, atk:17, def:10, catchRate:0.58, move:'Flamme Vive' },
+    aquabulle: { name:'Aquabulle', type:'Eau', hp:44, atk:13, def:14, catchRate:0.64, move:'Bulle' },
+    voltigre: { name:'Voltigre', type:'Élec', hp:37, atk:18, def:9, catchRate:0.48, move:'Tonnerre' },
+    crystalin: { name:'Crystalin', type:'Glace', hp:46, atk:15, def:15, catchRate:0.52, move:'Éclat Glacé' },
+    rocroc: { name:'Rocroc', type:'Roche', hp:52, atk:16, def:19, catchRate:0.60, move:'Éboulement' },
+    nocty: { name:'Nocty', type:'Ténèbres', hp:40, atk:18, def:11, catchRate:0.56, move:'Ombre' },
+    feuillou: { name:'Feuillou', type:'Plante', hp:48, atk:14, def:16, catchRate:0.66, move:'Racines' },
+    dracofeu: { name:'Dracofeu', type:'Dragon', hp:43, atk:20, def:13, catchRate:0.32, move:'Draco-Souffle' },
+    sablex: { name:'Sablex', type:'Sol', hp:45, atk:16, def:15, catchRate:0.61, move:'Tempête de Sable' },
   };
 
 
@@ -973,6 +993,23 @@
     cote: [
       { id: 't_cot_1', name: 'Nageuse Zoé', x: 9, y: 7, homeX: 9, homeY: 7, dir: 'down', range: 2, sight: 3, reward: 560, defeated: false, moveTimer: 0,
         team: [makeMonster('ptitard', 10), makeMonster('psykok', 11)] }
+    ]
+
+    marais: [
+      { id:'t_mrs_1', name:'Herboriste Éloi', x:5, y:9, homeX:5, homeY:9, dir:'right', range:1, sight:5, reward:680, defeated:false, moveTimer:0,
+        team:[makeMonster('floravol',15),makeMonster('aquabulle',16)] }
+    ],
+    desert: [
+      { id:'t_dst_1', name:'Exploratrice Inès', x:15, y:9, homeX:15, homeY:9, dir:'left', range:1, sight:5, reward:820, defeated:false, moveTimer:0,
+        team:[makeMonster('sablex',18),makeMonster('rocroc',19)] }
+    ],
+    volcan: [
+      { id:'t_vlc_1', name:'Gardien Tao', x:5, y:9, homeX:5, homeY:9, dir:'right', range:1, sight:5, reward:1050, defeated:false, moveTimer:0,
+        team:[makeMonster('braisard',22),makeMonster('dracofeu',23)] }
+    ],
+    glacier: [
+      { id:'t_glc_1', name:'Alpiniste Maë', x:15, y:9, homeX:15, homeY:9, dir:'left', range:1, sight:5, reward:1250, defeated:false, moveTimer:0,
+        team:[makeMonster('crystalin',25),makeMonster('vol tigre'.replace(' ',''),26)] }
     ]
   };
   let activeTrainer = null;
@@ -1154,7 +1191,7 @@
 
   ZONES.marais = {
     name: 'Marais Brumeux', lvlRange: [10, 15],
-    pool: ['mystherbe','parasix','tentacool','ptitard','nosferap','bulbapou'],
+    pool: ['mystherbe','parasix','tentacool','ptitard','nosferap','bulbapou','floravol','aquabulle','nocty'],
     exits: { left:{to:'cote',x:18,y:9}, down:{to:'desert',x:9,y:1} },
     map: makeBiomeMap(0,
       [{x:2,y:2,w:5,h:3,tile:11},{x:13,y:2,w:4,h:4,tile:11},{x:3,y:11,w:5,h:3,tile:11},{x:13,y:11,w:4,h:3,tile:11},
@@ -1164,7 +1201,7 @@
   };
   ZONES.desert = {
     name: 'Désert Solaire', lvlRange: [13, 18],
-    pool: ['sablette','racaillou','goupix','machoc','abrax','magnemix'],
+    pool: ['sablette','racaillou','goupix','machoc','abrax','magnemix','rocroc','sablex','dracofeu'],
     exits: { up:{to:'marais',x:9,y:16}, right:{to:'volcan',x:1,y:9} },
     map: makeBiomeMap(12,
       [{x:2,y:2,w:4,h:3,tile:2},{x:13,y:3,w:4,h:3,tile:2},{x:3,y:11,w:5,h:3,tile:2},{x:13,y:11,w:4,h:3,tile:2},
@@ -1174,7 +1211,7 @@
   };
   ZONES.volcan = {
     name: 'Îles Volcaniques', lvlRange: [16, 22],
-    pool: ['flamix','goupix','machoc','racaillou','magnemix','fantominus'],
+    pool: ['flamix','goupix','machoc','racaillou','magnemix','fantominus','braisard','vol tigre'.replace(' ',''),'dracofeu'],
     exits: { left:{to:'desert',x:18,y:9}, up:{to:'glacier',x:9,y:16} },
     map: makeBiomeMap(0,
       [{x:2,y:2,w:5,h:4,tile:13},{x:13,y:2,w:4,h:4,tile:13},{x:2,y:11,w:5,h:4,tile:13},{x:13,y:11,w:4,h:4,tile:13},
@@ -1184,7 +1221,7 @@
   };
   ZONES.glacier = {
     name: 'Glacier Boréal', lvlRange: [19, 26],
-    pool: ['otaria','sablette','nosferap','psykok','magnemix','fantominus'],
+    pool: ['otaria','sablette','nosferap','psykok','magnemix','fantominus','cryst alin'.replace(' ',''),'nocty','feuillou'],
     exits: { down:{to:'volcan',x:9,y:1}, left:{to:'mont',x:18,y:9} },
     map: makeBiomeMap(14,
       [{x:2,y:2,w:5,h:3,tile:11},{x:13,y:2,w:4,h:4,tile:11},{x:2,y:11,w:5,h:3,tile:11},{x:13,y:11,w:4,h:3,tile:11},
@@ -1496,6 +1533,13 @@
         (t.dir === 'down'  && dx === 0 && dy > 0 && dy <= t.sight) ||
         (t.dir === 'up'    && dx === 0 && dy < 0 && -dy <= t.sight);
       if (seesPlayer) {
+        const stepX = Math.sign(dx), stepY = Math.sign(dy);
+        let blocked = false;
+        for (let n = 1; n < Math.max(Math.abs(dx), Math.abs(dy)); n++) {
+          const tile = getMap()[t.y + stepY*n]?.[t.x + stepX*n];
+          if (tile === undefined || SOLID.has(tile) || tile === 9) { blocked = true; break; }
+        }
+        if (blocked) continue;
         t.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
         state.dialog = [`${t.name} : En garde !`];
         state.mode = 'dialog';
@@ -1566,7 +1610,9 @@
     if (tile === 2) {
       triggerGrassRustle(nx, ny);
     }
-    if (tile === 2 && state.player.steps - state.lastEncounterStep > 2 && Math.random() < 0.28) {
+    const offPathEncounterTile = tile === 2 || tile === 0 || tile === 12 || tile === 14;
+    const encounterChance = tile === 2 ? 0.28 : 0.13;
+    if (offPathEncounterTile && state.player.steps - state.lastEncounterStep > 2 && Math.random() < encounterChance) {
       state.lastEncounterStep = state.player.steps;
       startWildBattle();
       return;
