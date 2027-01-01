@@ -251,7 +251,7 @@
 
 <div class="help">
   Clavier : <b>Flèches / WASD</b> pour marcher, <b>Espace / Entrée</b> pour A, <b>Échap / X</b> pour B.<br>
-  Explore <b>9 grandes régions</b> et capture les <b>36 monstres</b> ! Les hautes herbes, terrains sauvages et zones hors chemin cachent des rencontres.
+  Explore <b>9 grandes régions</b> et capture les <b>56 monstres</b> ! Les hautes herbes, terrains sauvages et zones hors chemin cachent des rencontres.
 </div>
 
 <script>
@@ -903,7 +903,18 @@
     aquabulle: SPR_MONSTERS.carapute, voltigre: SPR_MONSTERS.voltchu,
     crystalin: SPR_MONSTERS.otaria, rocroc: SPR_MONSTERS.racaillou,
     nocty: SPR_MONSTERS.fantominus, feuillou: SPR_MONSTERS.bulbapou,
-    dracofeu: SPR_MONSTERS.goupix, sablex: SPR_MONSTERS.sablette
+    dracofeu: SPR_MONSTERS.goupix, sablex: SPR_MONSTERS.sablette,
+    // Silhouettes pixel-art réutilisées avec des identités et palettes de monstres distinctes.
+    bourbillon: SPR_MONSTERS.chenipix, mouscaille: SPR_MONSTERS.ratatax,
+    florapic: SPR_MONSTERS.mystherbe, aquarillon: SPR_MONSTERS.ptitard,
+    pyrolapin: SPR_MONSTERS.ferosinge, rocailleux: SPR_MONSTERS.racaillou,
+    voltalys: SPR_MONSTERS.magnemix, brumelin: SPR_MONSTERS.nosferap,
+    givral: SPR_MONSTERS.otaria, sablutin: SPR_MONSTERS.sablette,
+    noctalune: SPR_MONSTERS.fantominus, dracorn: SPR_MONSTERS.goupix,
+    psyfleur: SPR_MONSTERS.melofix, marécaille: SPR_MONSTERS.tentacool,
+    flambec: SPR_MONSTERS.flamix, lianox: SPR_MONSTERS.bulbapou,
+    orageon: SPR_MONSTERS.voltchu, cristacier: SPR_MONSTERS.crystalin,
+    spectrux: SPR_MONSTERS.nocty, astralor: SPR_MONSTERS.abrax
   });
 
   let audioCtx = null;
@@ -1014,6 +1025,28 @@
     feuillou: { name:'Feuillou', type:'Plante', hp:48, atk:14, def:16, catchRate:0.66, move:'Racines' },
     dracofeu: { name:'Dracofeu', type:'Dragon', hp:43, atk:20, def:13, catchRate:0.32, move:'Draco-Souffle' },
     sablex: { name:'Sablex', type:'Sol', hp:45, atk:16, def:15, catchRate:0.61, move:'Tempête de Sable' },
+
+    // 20 nouvelles espèces sauvages à découvrir dans les différentes régions.
+    bourbillon: { name:'Bourbillon', type:'Insecte', hp:34, atk:13, def:10, catchRate:0.78, move:'Piqûre' },
+    mouscaille: { name:'Mouscaille', type:'Normal', hp:39, atk:14, def:11, catchRate:0.76, move:'Griffe' },
+    florapic: { name:'Florapic', type:'Plante', hp:42, atk:15, def:13, catchRate:0.65, move:'Lame-Feuille' },
+    aquarillon: { name:'Aquarillon', type:'Eau', hp:45, atk:14, def:15, catchRate:0.64, move:'Écume' },
+    pyrolapin: { name:'Pyrolapin', type:'Feu', hp:38, atk:18, def:10, catchRate:0.58, move:'Flamme Vive' },
+    rocailleux: { name:'Rocailleux', type:'Roche', hp:55, atk:16, def:20, catchRate:0.62, move:'Jet-Pierre' },
+    voltalys: { name:'Voltalys', type:'Élec', hp:37, atk:19, def:11, catchRate:0.48, move:'Étincelle' },
+    brumelin: { name:'Brumelin', type:'Spectre', hp:39, atk:18, def:10, catchRate:0.55, move:'Ball-Ombre' },
+    givral: { name:'Givral', type:'Glace', hp:48, atk:16, def:16, catchRate:0.54, move:'Poudreuse' },
+    sablutin: { name:'Sablutin', type:'Sol', hp:43, atk:16, def:14, catchRate:0.68, move:'Jet-Sable' },
+    noctalune: { name:'Noctalune', type:'Ténèbres', hp:42, atk:19, def:12, catchRate:0.52, move:'Ombre' },
+    dracorn: { name:'Dracorn', type:'Dragon', hp:49, atk:21, def:15, catchRate:0.35, move:'Draco-Souffle' },
+    psyfleur: { name:'Psyfleur', type:'Psy', hp:40, atk:19, def:12, catchRate:0.48, move:'Rafale Psy' },
+    marécaille: { name:'Marécaille', type:'Eau', hp:47, atk:15, def:16, catchRate:0.63, move:'Pistolet' },
+    flambec: { name:'Flambec', type:'Feu', hp:41, atk:19, def:12, catchRate:0.52, move:'Roue de Feu' },
+    lianox: { name:'Lianox', type:'Plante', hp:50, atk:16, def:18, catchRate:0.59, move:'Racines' },
+    orageon: { name:'Orageon', type:'Élec', hp:44, atk:21, def:13, catchRate:0.42, move:'Tonnerre' },
+    cristacier: { name:'Cristacier', type:'Glace', hp:53, atk:18, def:20, catchRate:0.44, move:'Éclat Glacé' },
+    spectrux: { name:'Spectrux', type:'Spectre', hp:45, atk:21, def:13, catchRate:0.46, move:'Châtiment' },
+    astralor: { name:'Astralor', type:'Psy', hp:52, atk:22, def:17, catchRate:0.30, move:'Psyko' }
   };
 
 
@@ -1239,7 +1272,7 @@
     argenta: {
       name: 'Argenta',
       lvlRange: [3, 6],
-      pool: ['voltchu', 'bulbapou', 'flamix', 'carapute', 'piafok', 'ratatax'],
+      pool: ['voltchu', 'bulbapou', 'flamix', 'carapute', 'piafok', 'ratatax','mouscaille','bourbillon','pyrolapin'],
       exits: {
         right: { to: 'route1', x: 1, y: 10 },
         down:  { to: 'foret',  x: 9, y: 1 }
@@ -1268,7 +1301,7 @@
     route1: {
       name: 'Route 1',
       lvlRange: [4, 7],
-      pool: ['piafok', 'ratatax', 'chenipix', 'aspikok', 'abrax', 'ferosinge'],
+      pool: ['piafok', 'ratatax', 'chenipix', 'aspikok', 'abrax', 'ferosinge','mouscaille','bourbillon','voltalys'],
       exits: {
         left:  { to: 'argenta', x: 18, y: 10 },
         right: { to: 'mont',    x: 1,  y: 9 }
@@ -1297,7 +1330,7 @@
     foret: {
       name: 'Forêt de Jade',
       lvlRange: [5, 9],
-      pool: ['chenipix', 'aspikok', 'papilux', 'mystherbe', 'parasix', 'bulbapou', 'melofix'],
+      pool: ['chenipix', 'aspikok', 'papilux', 'mystherbe', 'parasix', 'bulbapou', 'melofix','florapic','lianox'],
       exits: {
         up:    { to: 'argenta', x: 9, y: 16 },
         right: { to: 'cote',    x: 1, y: 9 }
@@ -1326,7 +1359,7 @@
     mont: {
       name: 'Mont Sélénite',
       lvlRange: [7, 12],
-      pool: ['racaillou', 'sablette', 'nosferap', 'machoc', 'fantominus', 'magnemix', 'goupix'],
+      pool: ['racaillou', 'sablette', 'nosferap', 'machoc', 'fantominus', 'magnemix', 'goupix','rocailleux','sablutin','flambec'],
       exits: {
         left: { to: 'route1', x: 18, y: 9 },
         down: { to: 'cote',   x: 9,  y: 1 }
@@ -1355,7 +1388,7 @@
     cote: {
       name: 'Côte Azuria',
       lvlRange: [8, 13],
-      pool: ['psykok', 'magikarp', 'ptitard', 'tentacool', 'otaria', 'carapute', 'magnemix'],
+      pool: ['psykok', 'magikarp', 'ptitard', 'tentacool', 'otaria', 'carapute', 'magnemix','aquarillon','marécaille'],
       exits: {
         left: { to: 'foret', x: 18, y: 9 },
         up:   { to: 'mont',  x: 9,  y: 16 }
@@ -1409,7 +1442,7 @@
 
   ZONES.marais = {
     name: 'Marais Brumeux', lvlRange: [10, 15],
-    pool: ['mystherbe','parasix','tentacool','ptitard','nosferap','bulbapou','floravol','aquabulle','nocty'],
+    pool: ['mystherbe','parasix','tentacool','ptitard','nosferap','bulbapou','floravol','aquabulle','nocty','marécaille','brumelin','florapic'],
     exits: { left:{to:'cote',x:18,y:9}, down:{to:'desert',x:9,y:1} },
     map: makeBiomeMap(0,
       [{x:2,y:2,w:5,h:3,tile:11},{x:13,y:2,w:4,h:4,tile:11},{x:3,y:11,w:5,h:3,tile:11},{x:13,y:11,w:4,h:3,tile:11},
@@ -1419,7 +1452,7 @@
   };
   ZONES.desert = {
     name: 'Désert Solaire', lvlRange: [13, 18],
-    pool: ['sablette','racaillou','goupix','machoc','abrax','magnemix','rocroc','sablex','dracofeu'],
+    pool: ['sablette','racaillou','goupix','machoc','abrax','magnemix','rocroc','sablex','dracofeu','sablutin','rocailleux','pyrolapin'],
     exits: { up:{to:'marais',x:9,y:16}, right:{to:'volcan',x:1,y:9} },
     map: makeBiomeMap(12,
       [{x:2,y:2,w:4,h:3,tile:2},{x:13,y:3,w:4,h:3,tile:2},{x:3,y:11,w:5,h:3,tile:2},{x:13,y:11,w:4,h:3,tile:2},
@@ -1429,7 +1462,7 @@
   };
   ZONES.volcan = {
     name: 'Îles Volcaniques', lvlRange: [16, 22],
-    pool: ['flamix','goupix','machoc','racaillou','magnemix','fantominus','braisard','vol tigre'.replace(' ',''),'dracofeu'],
+    pool: ['flamix','goupix','machoc','racaillou','magnemix','fantominus','braisard','vol tigre'.replace(' ',''),'dracofeu','flambec','dracorn','voltalys'],
     exits: { left:{to:'desert',x:18,y:9}, up:{to:'glacier',x:9,y:16} },
     map: makeBiomeMap(0,
       [{x:2,y:2,w:5,h:4,tile:13},{x:13,y:2,w:4,h:4,tile:13},{x:2,y:11,w:5,h:4,tile:13},{x:13,y:11,w:4,h:4,tile:13},
@@ -1439,7 +1472,7 @@
   };
   ZONES.glacier = {
     name: 'Glacier Boréal', lvlRange: [19, 26],
-    pool: ['otaria','sablette','nosferap','psykok','magnemix','fantominus','cryst alin'.replace(' ',''),'nocty','feuillou'],
+    pool: ['otaria','sablette','nosferap','psykok','magnemix','fantominus','cryst alin'.replace(' ',''),'nocty','feuillou','givral','cristacier','spectrux'],
     exits: { down:{to:'volcan',x:9,y:1}, left:{to:'mont',x:18,y:9} },
     map: makeBiomeMap(14,
       [{x:2,y:2,w:5,h:3,tile:11},{x:13,y:2,w:4,h:4,tile:11},{x:2,y:11,w:5,h:3,tile:11},{x:13,y:11,w:4,h:3,tile:11},
@@ -1450,10 +1483,10 @@
 
   // Connexion de la nouvelle région glacée au Mont Sélénite.
 
-  ZONES.ruines={name:'Ruines Célestes',lvlRange:[27,32],pool:['fantominus','abrax','magnemix','nocty','crystalin','psykok'],exits:{left:{to:'glacier',x:28,y:13},right:{to:'jungle',x:1,y:13}},map:makeBiomeMap(15,[{x:3,y:3,w:5,h:4,tile:15},{x:20,y:3,w:5,h:4,tile:15},{x:4,y:17,w:5,h:4,tile:15},{x:20,y:17,w:5,h:4,tile:15},{x:9,y:5,w:3,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
-  ZONES.jungle={name:'Jungle Émeraude',lvlRange:[30,36],pool:['floravol','feuillou','papilux','parasix','bulbapou','dracofeu','nocty'],exits:{left:{to:'ruines',x:28,y:13},right:{to:'archipel',x:1,y:13}},map:makeBiomeMap(0,[{x:2,y:2,w:5,h:5,tile:9},{x:21,y:2,w:6,h:5,tile:9},{x:2,y:17,w:6,h:5,tile:9},{x:21,y:17,w:6,h:5,tile:9},{x:8,y:4,w:3,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
-  ZONES.archipel={name:'Archipel Orageux',lvlRange:[34,40],pool:['aquabulle','tentacool','otaria','voltigre','braisard','magikarp','dracofeu'],exits:{left:{to:'jungle',x:28,y:13},right:{to:'astral',x:1,y:13}},map:makeBiomeMap(11,[{x:2,y:2,w:5,h:4,tile:2},{x:22,y:3,w:5,h:4,tile:2},{x:3,y:18,w:5,h:4,tile:2},{x:21,y:18,w:5,h:4,tile:2},{x:9,y:5,w:4,h:3,tile:15}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
-  ZONES.astral={name:'Plateau Astral',lvlRange:[38,45],pool:['psykok','nocty','crystalin','dracofeu','voltigre','fantominus'],exits:{left:{to:'archipel',x:28,y:13}},map:makeBiomeMap(15,[{x:2,y:2,w:5,h:4,tile:15},{x:22,y:2,w:5,h:4,tile:15},{x:2,y:18,w:5,h:4,tile:15},{x:22,y:18,w:5,h:4,tile:15},{x:9,y:4,w:4,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13})};
+  ZONES.ruines={name:'Ruines Célestes',lvlRange:[27,32],pool:['fantominus','abrax','magnemix','nocty','crystalin','psykok','brumelin','ps yfleur'.replace(' ',''),'spectrux'],exits:{left:{to:'glacier',x:28,y:13},right:{to:'jungle',x:1,y:13}},map:makeBiomeMap(15,[{x:3,y:3,w:5,h:4,tile:15},{x:20,y:3,w:5,h:4,tile:15},{x:4,y:17,w:5,h:4,tile:15},{x:20,y:17,w:5,h:4,tile:15},{x:9,y:5,w:3,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
+  ZONES.jungle={name:'Jungle Émeraude',lvlRange:[30,36],pool:['floravol','feuillou','papilux','parasix','bulbapou','dracofeu','nocty','lianox','florapic'],exits:{left:{to:'ruines',x:28,y:13},right:{to:'archipel',x:1,y:13}},map:makeBiomeMap(0,[{x:2,y:2,w:5,h:5,tile:9},{x:21,y:2,w:6,h:5,tile:9},{x:2,y:17,w:6,h:5,tile:9},{x:21,y:17,w:6,h:5,tile:9},{x:8,y:4,w:3,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
+  ZONES.archipel={name:'Archipel Orageux',lvlRange:[34,40],pool:['aquabulle','tentacool','otaria','voltigre','braisard','magikarp','dracofeu','aquarillon','orageon','marécaille'],exits:{left:{to:'jungle',x:28,y:13},right:{to:'astral',x:1,y:13}},map:makeBiomeMap(11,[{x:2,y:2,w:5,h:4,tile:2},{x:22,y:3,w:5,h:4,tile:2},{x:3,y:18,w:5,h:4,tile:2},{x:21,y:18,w:5,h:4,tile:2},{x:9,y:5,w:4,h:3,tile:15}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
+  ZONES.astral={name:'Plateau Astral',lvlRange:[38,45],pool:['psykok','nocty','crystalin','dracofeu','voltigre','fantominus','astralor','spectrux','cristacier'],exits:{left:{to:'archipel',x:28,y:13}},map:makeBiomeMap(15,[{x:2,y:2,w:5,h:4,tile:15},{x:22,y:2,w:5,h:4,tile:15},{x:2,y:18,w:5,h:4,tile:15},{x:22,y:18,w:5,h:4,tile:15},{x:9,y:4,w:4,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13})};
   ZONES.cote.exits.right = { to:'marais', x:1, y:9 };
   ZONES.cote.map[9][19] = 0;
   ZONES.mont.exits.right = { to:'glacier', x:1, y:9 };
