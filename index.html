@@ -2015,6 +2015,28 @@
     const trainers=getZoneTrainers(arenaKey);
     return ids.every(id=>trainers.find(t=>t.id===id)?.defeated===true);
   }
+  const ELITE_RETRY_COOLDOWN = 30 * 60 * 1000;
+  const ELITE_LAST_CLEAR_KEY = 'voltchu_elite_last_clear_v1';
+  function getEliteCooldownRemaining() {
+    const clearedAt = Number(localStorage.getItem(ELITE_LAST_CLEAR_KEY) || 0);
+    return clearedAt ? Math.max(0, ELITE_RETRY_COOLDOWN - (Date.now() - clearedAt)) : 0;
+  }
+  function formatEliteCooldown(ms) {
+    const total = Math.ceil(ms / 1000);
+    return `${Math.floor(total / 60)} min ${String(total % 60).padStart(2,'0')} s`;
+  }
+  function prepareEliteArenaEntry() {
+    const trainers = getZoneTrainers('elite_arena');
+    const completed = trainers.filter(t => t.id.startsWith('t_elite_') && t.id !== 't_elite_boss').every(t => t.defeated) && trainers.find(t => t.id === 't_elite_boss')?.defeated;
+    const remaining = getEliteCooldownRemaining();
+    if (completed && remaining <= 0) {
+      trainers.forEach(t => { t.defeated = false; t.x = t.homeX; t.y = t.homeY; });
+      try { localStorage.removeItem(ELITE_LAST_CLEAR_KEY); } catch (_) {}
+      return 'ready';
+    }
+    if (completed && remaining > 0) return formatEliteCooldown(remaining);
+    return 'in-progress';
+  }
   function eliteBossUnlocked() {
     return [1,2,3,4,5,6].every(n=>getZoneTrainers('elite_arena').find(t=>t.id==='t_elite_'+n)?.defeated===true);
   }
@@ -2029,7 +2051,18 @@
 
   function startTrainerBattle(trainer) {
     activeTrainer = trainer;
-    const clonedTeam = trainer.team.map(m => ({ ...m, hp: m.maxHp }));
+    // Les combattants du Sanctuaire Ultime frappent beaucoup plus fort et encaissent mieux.
+    const isEliteTrainer = state.zone === 'elite_arena' && trainer.id.startsWith('t_elite_');
+    const clonedTeam = trainer.team.map(m => {
+      const clone = { ...m };
+      if (isEliteTrainer) {
+        clone.atk = Math.round(clone.atk * 2.4);
+        clone.def = Math.round(clone.def * 1.35);
+        clone.maxHp = Math.round(clone.maxHp * 1.25);
+      }
+      clone.hp = clone.maxHp;
+      return clone;
+    });
     const firstMon = clonedTeam[0];
     state.battle = {
       enemy: { ...firstMon },
@@ -2173,9 +2206,13 @@
     }
     const arenaEntry={jungle:'jungle_arena',astral:'astral_arena'};
     if(tile===18&&state.zone==='astral'&&nx===24&&ny===13){
+      const eliteStatus = prepareEliteArenaEntry();
       state.zone='elite_arena';state.player={...state.player,x:2,y:22,dir:'up'};
       state.follower={x:2,y:23,dir:'up'};
-      showDialog(['SANCTUAIRE ULTIME','Six dresseurs de niveau 100 à 200.','Aucun soin ne sera autorisé dans cette arène.']);return;
+      if (eliteStatus === 'ready') showDialog(['SANCTUAIRE ULTIME','Les 7 défis sont réinitialisés !','Nouvelle tentative autorisée.','Aucun soin ne sera autorisé.']);
+      else if (eliteStatus !== 'in-progress') showDialog(['SANCTUAIRE ULTIME','Arène terminée !','Nouvelle tentative dans :',eliteStatus]);
+      else showDialog(['SANCTUAIRE ULTIME','Six dresseurs de niveau 100 à 200.','Les adversaires sont renforcés.','Aucun soin ne sera autorisé.']);
+      return;
     }
     if(tile===18&&arenaEntry[state.zone]){
       state.zone=arenaEntry[state.zone];state.player={...state.player,x:2,y:22,dir:'up'};
@@ -2385,6 +2422,10 @@
           const wonRayan = b.trainer.id === 't_dar_boss';
           const wonFlora = b.trainer.id === 't_jga_boss';
           const wonOrion = b.trainer.id === 't_asa_boss';
+          const wonEliteBoss = b.trainer.id === 't_elite_boss';
+          if (wonEliteBoss) {
+            try { localStorage.setItem(ELITE_LAST_CLEAR_KEY, String(Date.now())); } catch (_) {}
+          }
           if (wonOndine && !state.badges.includes('cascade')) state.badges.push('cascade');
           if (wonRayan && !state.badges.includes('solaire')) state.badges.push('solaire');
           if (wonFlora && !state.badges.includes('emeraude')) state.badges.push('emeraude');
@@ -2412,7 +2453,9 @@
           }
           const bonus = b.trainer.reward;
           state.money += bonus;
-          b.msg = wonOndine
+          b.msg = wonEliteBoss
+            ? `MAÎTRE ÉON VAINCU ! ARÈNE TERMINÉE ! Reviens dans 30 minutes. +${bonus + reward}¥ +${gain}XP${lvlMsg}`
+            : wonOndine
             ? `ONDINE BATTUE ! BADGE CASCADE OBTENU ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
             : wonRayan
               ? `RAYAN BATTU ! BADGE SOLAIRE OBTENU ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
@@ -2520,6 +2563,7 @@
 
   function executePotion() {
     const b=state.battle; if(!b||b.busy)return;
+    if (state.zone === 'elite_arena') { b.msg='Les soins sont interdits dans le Sanctuaire Ultime !'; beep(190,0.12); return; }
     const mon=getActiveMonster();
     if(state.potions<=0){b.msg='Tu n’as plus de potions !';beep(190,0.12);return;}
     if(mon.hp>=mon.maxHp){b.msg=`${mon.name} a déjà tous ses PV !`;beep(190,0.12);return;}
