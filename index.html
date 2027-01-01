@@ -1693,7 +1693,7 @@
   installRegionalPokeshop('jungle',3,8);
   installRegionalPokeshop('astral',3,8);
 
-  const REGIONAL_SHOPS={cote:{seller:'Vendeur Marin'},desert:{seller:'Vendeuse Jade'},jungle:{seller:'Marchand Sylve'},astral:{seller:'Marchande Stella'}};
+  const REGIONAL_SHOPS={argenta:{seller:'Vendeur d’Argenta'},cote:{seller:'Vendeur Marin'},desert:{seller:'Vendeuse Jade'},jungle:{seller:'Marchand Sylve'},astral:{seller:'Marchande Stella'}};
   for(const key of Object.keys(REGIONAL_SHOPS)){
     const map=Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>(x===0||y===0||x===WORLD_W-1||y===WORLD_H-1)?4:3));
     for(let x=3;x<=26;x++){map[5][x]=4;map[6][x]=4;}
@@ -1718,7 +1718,10 @@
   ZONES.argenta.map[10][7]=3; ZONES.argenta.map[11][7]=3;
   ZONES.argenta.map[10][11]=3; ZONES.argenta.map[11][11]=3;
   ZONES.argenta.map[12][7]=16;
+  // Entrée du Pokéshop : porte et accès dégagés depuis l'avenue sud.
+  ZONES.argenta.map[10][11]=3; ZONES.argenta.map[11][11]=3;
   ZONES.argenta.map[12][11]=17;
+  ZONES.argenta.map[13][10]=3; ZONES.argenta.map[13][11]=3; ZONES.argenta.map[13][12]=3;
 
 
   // ===== CAPITALE ET TOUR DES 15 ÉTAGES =====
@@ -1741,13 +1744,17 @@
   };
   // Accès clairement ouvert : avenue nord d'Argenta et porte centrale de la Tour.
   // Le point d'entrée de la tour est aligné sur l'avenue (x=15).
-  for(let yy=1;yy<=16;yy++) for(let xx=14;xx<=16;xx++) ZONES.argenta.map[yy][xx]=3;
-  for(let xx=14;xx<=16;xx++) ZONES.argenta.map[0][xx]=3;
+  // Avenue nord-sud continue depuis le point de départ jusqu'à la sortie capitale.
+  for(let yy=1;yy<=16;yy++) for(let xx=13;xx<=17;xx++) ZONES.argenta.map[yy][xx]=3;
+  for(let xx=13;xx<=17;xx++) ZONES.argenta.map[0][xx]=3;
+  ZONES.argenta.exits.up = { to:'capitale', x:15, y:23 };
   ZONES.argenta.map[2][13]=7;
   capitalMap[12][14]=3;
   capitalMap[12][15]=18;
   capitalMap[12][16]=3;
-  capitalMap[13][14]=3; capitalMap[13][15]=3; capitalMap[13][16]=3;
+  // Grande avenue centrale dégagée entre l'arrivée d'Argenta, la ville et la Tour.
+  for(let yy=13;yy<=25;yy++) for(let xx=13;xx<=17;xx++) capitalMap[yy][xx]=3;
+  capitalMap[25][15]=3;
   const towerPool = [...new Set(Object.values(ZONES).flatMap(z=>z.pool||[]))].filter(k=>k!=='sylvarion');
   function makeTowerFloor(floor) {
     // Labyrinthe différent à chaque étage, généré de façon déterministe.
