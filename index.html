@@ -2811,12 +2811,11 @@
     menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
   }
 
-  function openShopMenu() {
-    if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
+  function openShopMenu(refresh = false) {
+    if (menuOverlay.classList.contains('open') && !refresh) { closeMenu(); return; }
     menuOverlay.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <b>POKÉSHOP (${state.money}¥)</b>
-        <button id="closeMenuBtn" style="background:#fff;border:2px solid #182018;padding:2px 6px;font-weight:bold;cursor:pointer;">X</button>
       </div>
       <div class="menu-row">
         <div><b>PokéBall</b> (Stock: ${state.balls})<br>Capture standard</div>
@@ -2840,26 +2839,25 @@
       </div>
     `;
     menuOverlay.classList.add('open');
-    menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
     menuOverlay.querySelector('#buyBall').onclick = () => {
-      if (state.money >= 100) { state.money -= 100; state.balls += 1; beep(840, 0.08); openShopMenu(); }
+      if (state.money >= 100) { state.money -= 100; state.balls += 1; beep(840, 0.08); openShopMenu(true); }
       else beep(180, 0.12);
     };
     menuOverlay.querySelector('#buySuper').onclick = () => {
-      if (state.money >= 250) { state.money -= 250; state.superBalls += 1; beep(920, 0.08); openShopMenu(); }
+      if (state.money >= 250) { state.money -= 250; state.superBalls += 1; beep(920, 0.08); openShopMenu(true); }
       else beep(180, 0.12);
     };
     menuOverlay.querySelector('#buyHeal').onclick = () => {
-      if (state.money >= 120) { state.money -= 120; state.team.forEach(m => m.hp = m.maxHp); beep(980, 0.12); openShopMenu(); }
+      if (state.money >= 120) { state.money -= 120; state.team.forEach(m => m.hp = m.maxHp); beep(980, 0.12); openShopMenu(true); }
       else beep(180, 0.12);
     };
     menuOverlay.querySelector('#buyPotion').onclick = () => {
-      if (state.money >= 60) { state.money -= 60; state.potions += 1; beep(900, 0.1); openShopMenu(); }
+      if (state.money >= 60) { state.money -= 60; state.potions += 1; beep(900, 0.1); openShopMenu(true); }
       else beep(180, 0.12);
     };
     menuOverlay.querySelector('#buyBike').onclick = () => {
       if (state.bikeOwned) return;
-      if (state.money >= 10000) { state.money -= 10000; state.bikeOwned = true; state.bikeActive = false; beep(1040, 0.12); openShopMenu(); updateBikeButton(); }
+      if (state.money >= 10000) { state.money -= 10000; state.bikeOwned = true; state.bikeActive = false; beep(1040, 0.12); openShopMenu(true); updateBikeButton(); }
       else beep(180, 0.12);
     };
   }
