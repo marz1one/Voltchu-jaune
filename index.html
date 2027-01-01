@@ -1201,8 +1201,8 @@
   // Placement aléatoire, sans chevauchement, dans les zones libres des quatre arènes.
   function scatterArenaTrainers(arenaKey) {
     const trainers=TRAINERS[arenaKey]||[], spots=[];
-    for(let y=4;y<=8;y++) for(let x=5;x<=24;x++) spots.push({x,y});
-    for(let y=15;y<=21;y++) for(let x=5;x<=24;x++) spots.push({x,y});
+    // Tous les emplacements restent dans la grande salle accessible après le couloir.
+    for(let y=15;y<=22;y++) for(let x=5;x<=24;x++) spots.push({x,y});
     for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}
     trainers.forEach((tr,i)=>{const p=spots[i];if(p){tr.x=p.x;tr.y=p.y;tr.homeX=p.x;tr.homeY=p.y;tr.dir='down';tr.range=0;tr.sight=0;}});
   }
