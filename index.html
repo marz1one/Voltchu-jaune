@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voltchu Version Jaune — GBC HD Pixel Art</title>
+<style>
+  :root {
+    --gbc-shell: #f2c900;
+    --gbc-shell-dark: #c99d00;
+    --gbc-bezel: #22252a;
+    --lcd-bg: #f8fff0;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #2c3440, #12151a);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: "Courier New", monospace;
+    color: #f4f4f4;
+    padding: 16px;
+  }
+  .gbc {
+    background: linear-gradient(160deg, var(--gbc-shell), var(--gbc-shell-dark));
+    border-radius: 22px 22px 72px 22px;
+    padding: 24px 24px 36px;
+    box-shadow: 0 20px 50px rgba(0,0,0,.55), inset 0 3px 0 rgba(255,255,255,.35);
+    width: min(520px, 100%);
+    border: 3px solid #9c7800;
+  }
+  .gbc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: bold;
+    color: #4a3900;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+  }
+  .led-wrap { display: flex; align-items: center; gap: 6px; }
+  .led {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #ff2a2a;
+    box-shadow: 0 0 10px #ff2a2a;
+  }
+  .bezel {
+    background: var(--gbc-bezel);
+    border-radius: 14px 14px 42px 14px;
+    padding: 18px 18px 22px;
+    box-shadow: inset 0 4px 12px rgba(0,0,0,.6);
+  }
+  .bezel-label {
+    font-size: 10px;
+    color: #9aa5b1;
+    letter-spacing: 2px;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .screen-wrap {
+    position: relative;
+    background: var(--lcd-bg);
+    border: 4px solid #0e130c;
+    border-radius: 6px;
+    overflow: hidden;
+    aspect-ratio: 10 / 9;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .hud-bar {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 11px;
+    color: #d8dee9;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: rgba(0,0,0,.28);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+  .controls {
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 2px;
+    justify-content: center;
+  }
+  .dpad button, .action-btn, .sys-btn {
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    transition: transform .06s ease, filter .06s ease;
+  }
+  .dpad button:active, .action-btn:active, .sys-btn:active {
+    transform: scale(.93);
+    filter: brightness(.88);
+  }
+  .dpad button {
+    background: #2b2f36;
+    color: #f0f0f0;
+    border-radius: 6px;
+    box-shadow: 0 4px 0 #14171b;
+    font-size: 16px;
+  }
+  .dpad .empty { background: transparent; box-shadow: none; pointer-events: none; }
+  .ab-btns {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+  }
+  .action-btn {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: #8f1d38;
+    color: #fff;
+    font-size: 16px;
+    box-shadow: 0 5px 0 #4d0e1d;
+  }
+  .sys-btns {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  .sys-btn {
+    background: #4b525d;
+    color: #f4f4f4;
+    padding: 6px 12px;
+    border-radius: 12px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    box-shadow: 0 3px 0 #262a30;
+  }
+  .help {
+    margin-top: 14px;
+    font-size: 12px;
+    color: #cbd5e1;
+    text-align: center;
+    max-width: 520px;
+    line-height: 1.5;
+  }
+  .overlay-menu {
+    position: absolute;
+    inset: 0;
+    background: #f8f8f8;
+    color: #182018;
+    border: 4px solid #182018;
+    display: none;
+    flex-direction: column;
+    padding: 10px;
+    font-size: 11px;
+    overflow-y: auto;
+  }
+  .overlay-menu.open { display: flex; }
+  .menu-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 8px;
+    border: 2px solid #182018;
+    margin-bottom: 6px;
+    background: #fff;
+  }
+  .menu-row button {
+    background: #98e060;
+    color: #182018;
+    border: 2px solid #182018;
+    padding: 2px 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="gbc">
+  <div class="gbc-top">
+    <div class="led-wrap"><span class="led"></span>BATTERY</div>
+    <span>GAME BOY COLOR</span>
+  </div>
+  <div class="bezel">
+    <div class="bezel-label">● VOLTCHU VERSION JAUNE ●</div>
+    <div class="screen-wrap">
+      <canvas id="game" width="320" height="288"></canvas>
+      <div id="menuOverlay" class="overlay-menu"></div>
+    </div>
+    <div class="hud-bar">
+      <div class="pill" id="hudZone">Argenta</div>
+      <div class="pill" id="hudPos">Voltchu N.5</div>
+      <div class="pill" id="hudBalls">B:10 SB:3</div>
+      <div class="pill" id="hudMoney">500¥</div>
+      <div class="pill" id="hudTeam">Équipe: 1/6</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="dpad">
+      <div class="empty"></div>
+      <button data-dir="up">▲</button>
+      <div class="empty"></div>
+      <button data-dir="left">◀</button>
+      <div class="empty"></div>
+      <button data-dir="right">▶</button>
+      <div class="empty"></div>
+      <button data-dir="down">▼</button>
+      <div class="empty"></div>
+    </div>
+    <div></div>
+    <div class="ab-btns">
+      <button class="action-btn" id="btnB">B</button>
+      <button class="action-btn" id="btnA">A</button>
+    </div>
+  </div>
+
+  <div class="sys-btns">
+    <button class="sys-btn" id="btnTeam">ÉQUIPE / PC</button>
+    <button class="sys-btn" id="btnDex">POKÉDEX</button>
+    <button class="sys-btn" id="btnShop">BOUTIQUE</button>
+    <button class="sys-btn" id="btnSave">SAUVER</button>
+    <button class="sys-btn" id="btnReset">RESET</button>
+    <button class="sys-btn" id="btnAudio">SON: ON</button>
+  </div>
+</div>
+
+<div class="help">
+  Clavier : <b>Flèches / WASD</b> pour marcher, <b>Espace / Entrée</b> pour A, <b>Échap / X</b> pour B.<br>
+  Explore <b>5 zones</b> (Argenta, Route 1, Forêt de Jade, Mont Sélénite, Côte Azuria) et capture les <b>26 monstres</b> !
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const menuOverlay = document.getElementById('menuOverlay');
+  const TILE = 16;
+  const COLS = 20;
+  const ROWS = 18;
+
+  // Palette authentique Super Game Boy / Pokémon Jaune (inchangée)
+  const P = {
+    '.': null,
+    'W': '#f8fff0', // blanc cassé LCD
+    'L': '#b8f080', // vert clair
+    'M': '#78c840', // vert moyen
+    'D': '#387820', // vert foncé
+    'B': '#98d8f8', // bleu ciel
+    'C': '#4890c8', // bleu moyen
+    'K': '#182018', // noir / contour GBC
+    'Y': '#f8e050', // jaune Voltchu
+    'O': '#f09038', // orange feu
+    'R': '#d84030', // rouge joues / détails
+    'S': '#f8d8b8', // peau
+    'G': '#c0c8c0'  // gris clair
+  };
+
+  function drawPixelSprite(grid, x, y, scale = 1, flipX = false) {
+    const rows = grid.length;
+    const cols = grid[0].length;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const ch = grid[r][flipX ? cols - 1 - c : c];
+        const color = P[ch];
+        if (!color) continue;
+        ctx.fillStyle = color;
+        ctx.fillRect(x + c * scale, y + r * scale, scale, scale);
+      }
+    }
+  }
+
+  // ===== SPRITES PIXEL ART 16x16 STYLE POKÉMON JAUNE (inchangés) =====
+  const SPR_PLAYER_DOWN = [
+    '.....KKKKKK.....',
+    '....KMMMMMMK....',
+    '...KMMMMMMMMK...',
+    '...KMMWWWWMMK...',
+    '...KKKKKKKKKK...',
+    '...KSSKSSKSSK...',
+    '...KSSKSSKSSK...',
+    '...KSSSSSSSSK...',
+    '....KKKKKKKK....',
+    '...KMMMMMMMMK...',
+    '..KWKMMMMMMKWK..',
+    '..KSKBBBBBBKSK..',
+    '...KKBBBBBBKK...',
+    '....KBB..BBK....',
+    '....KKK..KKK....',
+    '................'
+  ];
+
+  const SPR_PLAYER_UP = [
+    '.....KKKKKK.....',
+    '....KMMMMMMK....',
+    '...KMMMMMMMMK...',
+    '...KMMMMMMMMK...',
+    '...KKKKKKKKKK...',
+    '...KGGGGGGGGK...',
+    '...KGGGGGGGGK...',
+    '...KGGGGGGGGK...',
+    '....KKKKKKKK....',
+    '...KMMMMMMMMK...',
+    '..KWKMMMMMMKWK..',
+    '..KSKBBBBBBKSK..',
+    '...KKBBBBBBKK...',
+    '....KBB..BBK....',
+    '....KKK..KKK....',
+    '................'
+  ];
+
+  const SPR_PLAYER_SIDE = [
+    '.....KKKKKK.....',
+    '....KMMMMMMK....',
+    '...KMMMMMMMMK...',
+    '..KMMMWWWWMMK...',
+    '..KKKKKKKKKKK...',
+    '...KSSKSSSSK....',
+    '...KSSKSSSSK....',
+    '...KSSSSSSSK....',
+    '....KKKKKKK.....',
+    '....KMMMMMMK....',
+    '...KWWMMMMMK....',
+    '...KSKBBBBBK....',
+    '....KKBBBBBK....',
+    '....KBB.KBBK....',
+    '....KKK.KKKK....',
+    '................'
+  ];
+
+  const SPR_VOLTCHU = [
+    '..KK........KK..',
+    '.KYYK......KYYK.',
+    '.KWWK.KKKK.KWWK.',
+    '..KKKYYYYYYKKK..',
+    '...KYYYYYYYYK...',
+    '..KYYKYYYYKYYK..',
+    '..KYYRYYYYRYYK..',
+    '..KYYYYKKYYYYK..',
+    '...KKYYYYYYKK...',
+    '..KYYWWWWWWYYK..',
+    '.KYYKWWWWWWKYYK.',
+    '.KYYKYYYYYYKYYK.',
+    '..KK.KYYYYK.KK..',
+    '.....KK..KK.....',
+    '................',
+    '................'
+  ];
+
+  const SPR_NPC = [
+    '.....KKKKKK.....',
+    '....KWWWWWWK....',
+    '...KWWWWWWWWK...',
+    '...KWWKWWKWWK...',
+    '...KWWKWWKWWK...',
+    '...KWWWWWWWWK...',
+    '....KWWWWWWK....',
+    '.....KKKKKK.....',
+    '...KKKLLLLKKK...',
+    '..KWWKLLLLKWWK..',
+    '..KWWKLLLLKWWK..',
+    '...KKKKKKKKKK...',
+    '....KKK..KKK....',
+    '....KWW..WWK....',
+    '....KKK..KKK....',
+    '................'
+  ];
+
+  // ===== 26 SPRITES DE MONSTRES (6 de base + 20 nouveaux) =====
+  const SPR_MONSTERS = {
+    voltchu: [
+      '..KK........KK..',
+      '.KRRK......KRRK.',
+      '.KYYK.KKKK.KYYK.',
+      '..KKKYYYYYYKKK..',
+      '...KYYYYYYYYK...',
+      '..KYYKYYYYKYYK..',
+      '..KYYRYYYYRYYK..',
+      '..KYYYYKKYYYYK..',
+      '...KKYYYYYYKK...',
+      '..KYYWWWWWWYYK..',
+      '.KYYKYYYYYYKYYK.',
+      '.KYYKYYYYYYKYYK.',
+      '..KK.KYYYYK.KK..',
+      '.....KK..KK.....'
+    ],
+    bulbapou: [
+      '.....KKKKKK.....',
+      '....KMMMMMMK....',
+      '...KMMDDDDMMK...',
+      '..KMMMDDDDMMMK..',
+      '..KKKKKKKKKKKK..',
+      '..KLLLLLLLLLLK..',
+      '.KLLKLLLLLLKLLK.',
+      '.KLLRLLLLLLRLLK.',
+      '..KLLLLLLLLLLK..',
+      '..KLLDDDDDDLLK..',
+      '..KLLKLLLLKLLK..',
+      '...KK.KKKK.KK...',
+      '................',
+      '................'
+    ],
+    flamix: [
+      '......KKKK......',
+      '.....KOOOOOK....',
+      '....KOOYYOOOK...',
+      '....KOOOOOOOK...',
+      '...KOOOKOKOOOK..',
+      '...KOOOOOOOOOK..',
+      '..KOOOYWWYOOOK..',
+      '..KOOOWWWWOOOK..',
+      '...KKOWWWWOKK...',
+      '...KOOOWWOOOK...',
+      '..KOO.KOO.OOK...',
+      '..KKK..KK.KKK...',
+      '................',
+      '................'
+    ],
+    carapute: [
+      '.....KKKKKK.....',
+      '....KBBBBBBK....',
+      '...KBBBBBBBBK...',
+      '...KBBKBBKBBK...',
+      '...KBBBBBBBBK...',
+      '....KKKKKKKK....',
+      '...KCCWWWWCCK...',
+      '..KCCWWWWWWCCK..',
+      '..KBCWWWWWWCBK..',
+      '..KCCWWWWWWCCK..',
+      '...KKCBBBBKCK...',
+      '....KKK..KKK....',
+      '................',
+      '................'
+    ],
+    piafok: [
+      '.....KKKKK......',
+      '....KWWWWWK.....',
+      '...KWWKWWWYK....',
+      '...KWWWWWWYYK...',
+      '....KKKKKKYYK...',
+      '...KOOOOOOOKK...',
+      '..KOOWWWWWWOOK..',
+      '..KOOWWWWWWOOK..',
+      '...KKWWWWWWKK...',
+      '....KOO..OOK....',
+      '....KKK..KKK....',
+      '................',
+      '................',
+      '................'
+    ],
+    ratatax: [
+      '..KK......KK....',
+      '.KGGK.KK.KGGK...',
+      '.KGGKGGGGKGGK...',
+      '..KKGGGGGGKK....',
+      '...KGGKGGKGGK...',
+      '...KGGGGGGGGK...',
+      '..KGGWWWWWWGGK..',
+      '..KGGWWWWWWGGK..',
+      '...KKGGGGGGKK...',
+      '...KGG.KK.GGK...',
+      '...KKK....KKK...',
+      '................',
+      '................',
+      '................'
+    ],
+    chenipix: [
+      '....KK...KK.....',
+      '...KRRK.KLLK....',
+      '...KLLKKLLLLK...',
+      '..KLLKLLLLLLK...',
+      '..KLLLLLLLLLK...',
+      '...KKMMMMMMKK...',
+      '..KMMYYYYYYMMK..',
+      '..KMMWWWWWWMMK..',
+      '...KKMMMMMMKK...',
+      '....KLL..LLK....',
+      '....KKK..KKK....',
+      '................',
+      '................',
+      '................'
+    ],
+    aspikok: [
+      '......KKK.......',
+      '.....KWWWK......',
+      '....KOOOOOK.....',
+      '...KOOKOKOK.....',
+      '...KOOOOOOOK....',
+      '....KYYYYYK.....',
+      '...KOOYYYYOK....',
+      '..KOOYYYYYYOK...',
+      '...KKOOOOOKK....',
+      '....KYY..YYK....',
+      '.....KKKKKK.....',
+      '................',
+      '................',
+      '................'
+    ],
+    papilux: [
+      '.KKK..KK..KKK...',
+      'KWWWK.KK.KWWWK..',
+      'KBBWKKCCKKWBBK..',
+      'KWWWKCCCCKWWWK..',
+      '.KKK.KCCK.KKK...',
+      '.KKK.KCCK.KKK...',
+      'KRRWKKWWKKWRRK..',
+      'KWWWK.KK.KWWWK..',
+      '.KKK......KKK...',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    mystherbe: [
+      '..K..KK..K..K...',
+      '.KLKKLLKKLKKLK..',
+      '..KLLMMMMLLKK...',
+      '...KKKKKKKKK....',
+      '...KCCCCCCCK....',
+      '..KCCRCCRCCCK...',
+      '..KCCCCCCCCCK...',
+      '..KCCCCCCCCCK...',
+      '...KKC...CKK....',
+      '...KKK...KKK....',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    parasix: [
+      '...KKKKKKKK.....',
+      '..KOOORROOOK....',
+      '.KOOYOOOYOOOK...',
+      '..KKKKKKKKKK....',
+      '...KOOOOOOOK....',
+      '..KOOKOOOKOKK...',
+      '..KOOOOOOOOOK...',
+      '..KOO.KOO.OOK...',
+      '..KKK.KKK.KKK...',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    sablette: [
+      '....KKKKKKK.....',
+      '...KYYYYYYYK....',
+      '..KYYGGGGGYYK...',
+      '..KYYKYYYKYGK...',
+      '..KYYWWWWWYGK...',
+      '...KYYYYYYYYK...',
+      '..KYYWWWWWYYK...',
+      '..KGGWWWWWGGK...',
+      '...KKK...KKK....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    racaillou: [
+      '.....KKKKKK.....',
+      '....KGGGGGGK....',
+      '..KKGGGGGGGGKK..',
+      '.KGGKGGGGGGKGGK.',
+      '.KGGKGGKKGGKGGK.',
+      '.KGGGGGGGGGGGGK.',
+      '..KKGGGGGGGGKK..',
+      '....KGG..GGK....',
+      '....KKK..KKK....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    nosferap: [
+      'KK...KKKK...KK..',
+      'KCK.KCCCCK.KCK..',
+      'KCCKCCWWCCKCCK..',
+      'KCCCCCCCCCCCCK..',
+      '.KKCCRCCRCCKK...',
+      '...KKCCCCKK.....',
+      '....KCC.CCK.....',
+      '....KK...KK.....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    melofix: [
+      '..KK......KK....',
+      '.KRRK.KK.KRRK...',
+      '.KSSKKSSKKSSK...',
+      '..KSSKSSKSSK....',
+      '..KSSRRSSRRK....',
+      '..KSSSSSSSSK....',
+      '...KSSWWSSK.....',
+      '...KSSWWSSK.....',
+      '....KK..KK......',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    psykok: [
+      '....K.K.K.......',
+      '....KYYYYK......',
+      '...KYYKYYYK.....',
+      '...KYYWWWYYK....',
+      '...KYYWWWYYK....',
+      '....KYYYYYK.....',
+      '...KYYYYYYYK....',
+      '..KYYWWWWWYYK...',
+      '...KKYYYYYKK....',
+      '....KOO.OOK.....',
+      '....KKK.KKK.....',
+      '................',
+      '................',
+      '................'
+    ],
+    magikarp: [
+      '.....K..K.......',
+      '....KOOKOK..K...',
+      '...KOOYOOOKKCK..',
+      '..KOOKOOYOOOCK..',
+      '..KOOOWWWWWOCK..',
+      '..KOOYOOYOOOCK..',
+      '...KOOOOOOK.K...',
+      '....KYY.YYK.....',
+      '.....KK.KK......',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    ptitard: [
+      '....KKKKKKK.....',
+      '...KCCCCCCCk....',
+      '..KCCKCCCKCCK...',
+      '..KCCCCCCCCCk...',
+      '...KWWWWWWWK....',
+      '..KWWKWWKWWWK...',
+      '..KWWKKKWKWWK...',
+      '..KWWWWWWWWWK...',
+      '...KKC...CKK....',
+      '...KKK...KKK....',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    tentacool: [
+      '....KKKKKKK.....',
+      '...KCCCCCCCk....',
+      '..KCRRCCCRRCK...',
+      '..KCCCCCCCCCk...',
+      '..KCCKCCCKCCK...',
+      '...KKCCCCCkK....',
+      '..KCK.KCK.KCK...',
+      '..KCK.KCK.KCK...',
+      '..KK...K...KK...',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    otaria: [
+      '....KKKKKK......',
+      '...KWWWWWWK.....',
+      '..KWWKWWKWWK....',
+      '..KWWWWWWWWK....',
+      '..KWWWRRWWWK....',
+      '...KWWWWWWK.....',
+      '..KGGGGGGGGK....',
+      '..KWWGGGGWWK....',
+      '...KK....KK.....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    goupix: [
+      '..KK..KK..KK....',
+      '.KOOKKOOKKOOK...',
+      '..KOOOOOOOOK....',
+      '..KOOKOOOKOK....',
+      '..KOOOWWWOOK....',
+      '...KOOOOOOK.....',
+      '..KOOYYYYOOK....',
+      '..KOO.KK.OOK....',
+      '..KKK....KKK....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    ferosinge: [
+      '..KK......KK....',
+      '.KGGK.KK.KGGK...',
+      '..KWWWWWWWWK....',
+      '..KWWKWWKWWK....',
+      '..KWWRRRWWWK....',
+      '...KWWWWWWK.....',
+      '..KGGKWWKGGK....',
+      '..KGG.KK.GGK....',
+      '..KKK....KKK....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    machoc: [
+      '....KKKKKKK.....',
+      '...KGGGGGGGK....',
+      '..KGGKGGGKGGK...',
+      '..KGGGGGGGGGK...',
+      '...KGGKKKGGK....',
+      '..KGGGGGGGGGK...',
+      '..KGGKKKKKGGK...',
+      '..KGG.K.K.GGK...',
+      '..KKK.....KKK...',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    abrax: [
+      '..KK......KK....',
+      '.KYYK.KK.KYYK...',
+      '..KYYYYYYYYK....',
+      '..KYYKKKKYYK....',
+      '..KYYYYYYYYK....',
+      '...KGGYYGGK.....',
+      '..KYYGGGGYYK....',
+      '..KYY.KK.YYK....',
+      '..KKK....KKK....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    magnemix: [
+      '....KKKKKKK.....',
+      '...KGGGGGGGK....',
+      '.KCKGGGGGGGKCK..',
+      '.KRKGGKWGKGGKRK.',
+      '.KCKGGGGGGGKCK..',
+      '...KGGGGGGGK....',
+      '....KKKKKKK.....',
+      '.....K...K......',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ],
+    fantominus: [
+      '...KKKKKKKK.....',
+      '..KCCKKKKCCK....',
+      '.KCKKWWWWKKCK...',
+      '.KCKKWKWWKCKK...',
+      '.KCKKWWWWKKCK...',
+      '..KCKWRRKWCK....',
+      '..KCCKKKKCCK....',
+      '...KK.KK.KK.....',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................',
+      '................'
+    ]
+  };
+
+  let audioCtx = null;
+  let soundOn = true;
+  function beep(freq = 520, dur = 0.08, type = 'square', vol = 0.05) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.value = vol;
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  // ===== 26 ESPÈCES (6 de base + 20 nouveaux) =====
+  const SPECIES = {
+    voltchu:    { name: 'Voltchu',    type: 'Élec',    hp: 36, atk: 14, def: 9,  catchRate: 0.45, move: 'Éclair' },
+    bulbapou:   { name: 'Bulbapou',   type: 'Plante',  hp: 40, atk: 12, def: 12, catchRate: 0.65, move: 'Fouet' },
+    flamix:     { name: 'Flamix',     type: 'Feu',     hp: 38, atk: 15, def: 10, catchRate: 0.60, move: 'Flammèche' },
+    carapute:   { name: 'Carapute',   type: 'Eau',     hp: 42, atk: 11, def: 13, catchRate: 0.65, move: 'Pistolet' },
+    piafok:     { name: 'Piafok',     type: 'Vol',     hp: 34, atk: 13, def: 8,  catchRate: 0.78, move: 'Picore' },
+    ratatax:    { name: 'Ratatax',    type: 'Normal',  hp: 32, atk: 12, def: 8,  catchRate: 0.82, move: 'Charge' },
+    chenipix:   { name: 'Chenipix',   type: 'Insecte', hp: 30, atk: 10, def: 9,  catchRate: 0.85, move: 'Morsure' },
+    aspikok:    { name: 'Aspikok',    type: 'Insecte', hp: 30, atk: 11, def: 8,  catchRate: 0.85, move: 'Dard' },
+    papilux:    { name: 'Papilux',    type: 'Vol',     hp: 38, atk: 14, def: 10, catchRate: 0.62, move: 'Rafale' },
+    mystherbe:  { name: 'Mystherbe',  type: 'Plante',  hp: 36, atk: 13, def: 11, catchRate: 0.72, move: 'Acide' },
+    parasix:    { name: 'Parasix',    type: 'Insecte', hp: 34, atk: 13, def: 11, catchRate: 0.74, move: 'Griffe' },
+    sablette:   { name: 'Sablette',   type: 'Sol',     hp: 38, atk: 14, def: 13, catchRate: 0.70, move: 'Jet-Sable' },
+    racaillou:  { name: 'Racaillou',  type: 'Roche',   hp: 42, atk: 15, def: 16, catchRate: 0.66, move: 'Jet-Pierre' },
+    nosferap:   { name: 'Nosferap',   type: 'Poison',  hp: 34, atk: 13, def: 9,  catchRate: 0.78, move: 'Vampirisme' },
+    melofix:    { name: 'Melofix',    type: 'Fée',     hp: 44, atk: 12, def: 11, catchRate: 0.55, move: 'Écras-Face' },
+    psykok:     { name: 'Psykok',     type: 'Eau',     hp: 38, atk: 13, def: 10, catchRate: 0.72, move: 'Choc Mental' },
+    magikarp:   { name: 'Magikarp',   type: 'Eau',     hp: 26, atk: 8,  def: 11, catchRate: 0.90, move: 'Trempette' },
+    ptitard:    { name: 'Ptitard',    type: 'Eau',     hp: 34, atk: 12, def: 9,  catchRate: 0.76, move: 'Écume' },
+    tentacool:  { name: 'Tentacool',  type: 'Eau',     hp: 36, atk: 13, def: 11, catchRate: 0.70, move: 'Dard-Venin' },
+    otaria:     { name: 'Otaria',     type: 'Glace',   hp: 44, atk: 13, def: 13, catchRate: 0.62, move: 'Onde Boréale' },
+    goupix:     { name: 'Goupix',     type: 'Feu',     hp: 36, atk: 14, def: 10, catchRate: 0.62, move: 'Danse-Flamme' },
+    ferosinge:  { name: 'Ferosinge',  type: 'Combat',  hp: 36, atk: 16, def: 9,  catchRate: 0.68, move: 'Poing-Karaté' },
+    machoc:     { name: 'Machoc',     type: 'Combat',  hp: 44, atk: 16, def: 11, catchRate: 0.64, move: 'Balayage' },
+    abrax:      { name: 'Abrax',      type: 'Psy',     hp: 30, atk: 17, def: 7,  catchRate: 0.50, move: 'Téléport' },
+    magnemix:   { name: 'Magnemix',   type: 'Élec',    hp: 34, atk: 16, def: 14, catchRate: 0.60, move: 'Étincelle' },
+    fantominus: { name: 'Fantominus', type: 'Spectre', hp: 32, atk: 17, def: 8,  catchRate: 0.56, move: 'Léchouille' }
+  };
+
+
+  const MOVES_BY_TYPE = {
+    'Élec':    [
+      { name: 'Éclair',       pwr: 1.35, cost: 0 },
+      { name: 'Cage-Éclair',  pwr: 1.15, cost: 0 },
+      { name: 'Tonnerre',     pwr: 1.75, cost: 0 }
+    ],
+    'Plante':  [
+      { name: 'Fouet',        pwr: 1.30, cost: 0 },
+      { name: 'Tranch-Herbe', pwr: 1.55, cost: 0 },
+      { name: 'Lance-Soleil', pwr: 1.80, cost: 0 }
+    ],
+    'Feu':     [
+      { name: 'Flammèche',   pwr: 1.35, cost: 0 },
+      { name: 'Roue de Feu',  pwr: 1.55, cost: 0 },
+      { name: 'Déflagration', pwr: 1.80, cost: 0 }
+    ],
+    'Eau':     [
+      { name: 'Pistolet',     pwr: 1.30, cost: 0 },
+      { name: 'Bulles d-O',   pwr: 1.55, cost: 0 },
+      { name: 'Hydrocanon',   pwr: 1.80, cost: 0 }
+    ],
+    'Vol':     [
+      { name: 'Picore',       pwr: 1.30, cost: 0 },
+      { name: 'Cru-Ailes',    pwr: 1.55, cost: 0 },
+      { name: 'Piqué',        pwr: 1.78, cost: 0 }
+    ],
+    'Normal':  [
+      { name: 'Charge',       pwr: 1.25, cost: 0 },
+      { name: 'Vive-Attaque', pwr: 1.50, cost: 0 },
+      { name: 'Plaquage',     pwr: 1.72, cost: 0 }
+    ],
+    'Insecte': [
+      { name: 'Dard',         pwr: 1.30, cost: 0 },
+      { name: 'Plaie-Croix',  pwr: 1.60, cost: 0 },
+      { name: 'Bourdon',      pwr: 1.75, cost: 0 }
+    ],
+    'Sol':     [
+      { name: 'Jet-Sable',    pwr: 1.30, cost: 0 },
+      { name: 'Tunnel',       pwr: 1.58, cost: 0 },
+      { name: 'Séisme',       pwr: 1.82, cost: 0 }
+    ],
+    'Roche':   [
+      { name: 'Jet-Pierre',   pwr: 1.35, cost: 0 },
+      { name: 'Éboulement',   pwr: 1.62, cost: 0 },
+      { name: 'Fracass-Roc',  pwr: 1.80, cost: 0 }
+    ],
+    'Poison':  [
+      { name: 'Dard-Venin',   pwr: 1.30, cost: 0 },
+      { name: 'Bomb-Beurk',   pwr: 1.62, cost: 0 },
+      { name: 'Detricanon',   pwr: 1.80, cost: 0 }
+    ],
+    'Fée':     [
+      { name: 'Écras-Face',   pwr: 1.30, cost: 0 },
+      { name: 'Câlinerie',    pwr: 1.62, cost: 0 },
+      { name: 'Éclat Magik',  pwr: 1.78, cost: 0 }
+    ],
+    'Glace':   [
+      { name: 'Poudreuse',    pwr: 1.32, cost: 0 },
+      { name: 'Laser Glace',  pwr: 1.65, cost: 0 },
+      { name: 'Blizzard',     pwr: 1.82, cost: 0 }
+    ],
+    'Combat':  [
+      { name: 'Balayage',     pwr: 1.35, cost: 0 },
+      { name: 'Casse-Brique', pwr: 1.62, cost: 0 },
+      { name: 'Close Combat', pwr: 1.85, cost: 0 }
+    ],
+    'Psy':     [
+      { name: 'Choc Mental',  pwr: 1.35, cost: 0 },
+      { name: 'Rafale Psy',   pwr: 1.60, cost: 0 },
+      { name: 'Psyko',        pwr: 1.82, cost: 0 }
+    ],
+    'Spectre': [
+      { name: 'Léchouille',   pwr: 1.32, cost: 0 },
+      { name: 'Ball-Ombre',   pwr: 1.65, cost: 0 },
+      { name: 'Châtiment',    pwr: 1.82, cost: 0 }
+    ]
+  };
+  function getMovesFor(mon) {
+    const list = MOVES_BY_TYPE[mon.type] || MOVES_BY_TYPE['Normal'];
+    return list.map((m, i) => i === 0 && mon.move ? { ...m, name: mon.move } : m);
+  }
+
+  function makeMonster(key, level = 5) {
+    const base = SPECIES[key];
+    const maxHp = Math.round(base.hp + (level - 1) * 4.2);
+    return {
+      id: Math.random().toString(36).slice(2, 9),
+      key, name: base.name, type: base.type,
+      level, xp: 0, nextXp: level * 22,
+      hp: maxHp, maxHp,
+      atk: Math.round(base.atk + (level - 1) * 2.1),
+      def: Math.round(base.def + (level - 1) * 1.5),
+      move: base.move
+    };
+  }
+
+
+  const TRAINERS = {
+    argenta: [
+      { id: 't_arg_1', name: 'Scout Léo', x: 10, y: 6, homeX: 10, homeY: 6, dir: 'down', range: 2, sight: 3, reward: 180, defeated: false, moveTimer: 0,
+        team: [makeMonster('ratatax', 4), makeMonster('piafok', 5)] }
+    ],
+    route1: [
+      { id: 't_r1_1', name: 'Campeur Max', x: 17, y: 3, homeX: 17, homeY: 3, dir: 'left', range: 2, sight: 3, reward: 240, defeated: false, moveTimer: 0,
+        team: [makeMonster('chenipix', 5), makeMonster('ferosinge', 6)] }
+    ],
+    foret: [
+      { id: 't_for_1', name: 'Chasseur Nia', x: 9, y: 9, homeX: 9, homeY: 9, dir: 'right', range: 2, sight: 3, reward: 320, defeated: false, moveTimer: 0,
+        team: [makeMonster('mystherbe', 7), makeMonster('papilux', 8)] }
+    ],
+    mont: [
+      { id: 't_mnt_1', name: 'Randonneur Luc', x: 15, y: 4, homeX: 15, homeY: 4, dir: 'down', range: 2, sight: 3, reward: 450, defeated: false, moveTimer: 0,
+        team: [makeMonster('racaillou', 9), makeMonster('machoc', 10)] }
+    ],
+    cote: [
+      { id: 't_cot_1', name: 'Nageuse Zoé', x: 9, y: 7, homeX: 9, homeY: 7, dir: 'down', range: 2, sight: 3, reward: 560, defeated: false, moveTimer: 0,
+        team: [makeMonster('ptitard', 10), makeMonster('psykok', 11)] }
+    ]
+  };
+  let activeTrainer = null;
+
+  // ===== CARTE AGRANDIE EN 5 ZONES (style Pokémon Jaune) =====
+  // Tuiles : 0=sol, 1=barrière, 2=hautes herbes, 3=dallage, 4=muret/rebord,
+  // 5=mur arène, 6=porte arène (soin), 7=panneau, 8=PNJ, 9=arbre
+  const ZONES = {
+    argenta: {
+      name: 'Argenta',
+      lvlRange: [3, 6],
+      pool: ['voltchu', 'bulbapou', 'flamix', 'carapute', 'piafok', 'ratatax'],
+      exits: {
+        right: { to: 'route1', x: 1, y: 10 },
+        down:  { to: 'foret',  x: 9, y: 1 }
+      },
+      map: [
+        [9,9,9,9,9,9,5,5,5,5,5,5,5,5,5,5,9,9,9,9],
+        [9,0,0,0,0,0,5,5,5,5,5,5,5,5,5,5,0,10,0,9],
+        [9,0,0,0,7,0,5,5,5,5,5,5,5,5,5,5,0,0,0,9],
+        [9,0,0,0,0,0,5,5,5,5,5,5,5,6,5,5,0,0,0,9],
+        [9,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,0,9],
+        [9,0,0,0,0,0,3,3,3,3,8,3,3,3,3,3,0,0,0,9],
+        [9,0,0,0,0,0,3,3,3,3,3,3,3,3,3,3,0,0,0,9],
+        [4,4,4,4,4,4,4,4,0,0,4,4,4,4,4,4,4,4,4,4],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+        [9,0,2,2,2,2,0,0,0,0,0,0,0,2,2,2,2,0,0,0],
+        [9,0,2,2,2,2,0,0,0,0,0,0,0,2,2,2,2,0,0,0],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,1,1,1,1,1],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,9,9,9,9,9,9,9,0,0,0,9,9,9,9,9,9,9,9,9]
+      ]
+    },
+    route1: {
+      name: 'Route 1',
+      lvlRange: [4, 7],
+      pool: ['piafok', 'ratatax', 'chenipix', 'aspikok', 'abrax', 'ferosinge'],
+      exits: {
+        left:  { to: 'argenta', x: 18, y: 10 },
+        right: { to: 'mont',    x: 1,  y: 9 }
+      },
+      map: [
+        [9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9],
+        [9,0,0,0,2,2,2,2,0,0,0,2,2,2,2,0,0,0,0,9],
+        [9,0,0,0,2,2,2,2,0,7,0,2,2,2,2,0,0,8,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,4,4,4,4,0,0,4,4,4,4,4,0,0,4,4,4,4,4,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,2,2,2,2,2,0,0,3,3,0,0,2,2,2,2,2,0,9],
+        [9,0,2,2,2,2,2,0,0,3,3,0,0,2,2,2,2,2,0,9],
+        [9,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,9],
+        [0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0],
+        [0,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,0],
+        [9,0,2,2,2,2,0,0,0,0,0,0,0,2,2,2,2,2,0,9],
+        [9,0,2,2,2,2,0,0,0,0,0,0,0,2,2,2,2,2,0,9],
+        [9,4,4,4,4,4,4,0,0,0,0,0,4,4,4,4,4,4,4,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,2,2,2,2,2,2,0,0,0,2,2,2,2,2,2,0,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9]
+      ]
+    },
+    foret: {
+      name: 'Forêt de Jade',
+      lvlRange: [5, 9],
+      pool: ['chenipix', 'aspikok', 'papilux', 'mystherbe', 'parasix', 'bulbapou', 'melofix'],
+      exits: {
+        up:    { to: 'argenta', x: 9, y: 16 },
+        right: { to: 'cote',    x: 1, y: 9 }
+      },
+      map: [
+        [9,9,9,9,9,9,9,9,0,0,0,9,9,9,9,9,9,9,9,9],
+        [9,0,0,0,2,2,0,0,0,0,0,0,0,2,2,0,0,0,0,9],
+        [9,0,9,9,2,2,2,0,0,7,0,0,2,2,2,9,9,0,0,9],
+        [9,0,9,2,2,2,2,2,0,0,0,2,2,2,2,2,9,0,0,9],
+        [9,0,0,2,2,2,2,2,0,0,0,2,2,2,2,2,0,0,0,9],
+        [9,0,0,0,0,0,0,0,0,9,0,0,0,0,0,0,0,0,0,9],
+        [9,2,2,0,9,9,0,0,0,9,0,0,0,9,9,0,2,2,0,9],
+        [9,2,2,0,9,2,2,2,0,0,0,2,2,2,9,0,2,2,0,9],
+        [9,0,0,0,0,2,2,2,0,8,0,2,2,2,0,0,0,0,0,0],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+        [9,0,0,0,0,2,2,2,0,0,0,2,2,2,0,0,0,0,0,0],
+        [9,2,2,0,9,2,2,2,0,0,0,2,2,2,9,0,2,2,0,9],
+        [9,2,2,0,9,9,0,0,0,0,0,0,0,9,9,0,2,2,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,2,2,2,2,0,0,0,0,0,0,0,2,2,2,2,0,0,9],
+        [9,0,2,2,2,2,0,0,0,0,0,0,0,2,2,2,2,0,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9]
+      ]
+    },
+    mont: {
+      name: 'Mont Sélénite',
+      lvlRange: [7, 12],
+      pool: ['racaillou', 'sablette', 'nosferap', 'machoc', 'fantominus', 'magnemix', 'goupix'],
+      exits: {
+        left: { to: 'route1', x: 18, y: 9 },
+        down: { to: 'cote',   x: 9,  y: 1 }
+      },
+      map: [
+        [9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9],
+        [9,4,4,4,4,0,0,0,0,0,0,0,0,4,4,4,4,4,4,9],
+        [9,0,0,0,0,0,2,2,2,2,2,2,0,0,0,0,0,0,0,9],
+        [9,0,7,0,0,0,2,2,2,2,2,2,0,0,0,8,0,0,0,9],
+        [9,0,0,0,4,4,4,4,0,0,4,4,4,4,0,0,0,0,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,9],
+        [9,0,2,2,2,0,0,3,3,3,3,0,0,2,2,0,2,2,0,9],
+        [9,0,2,2,2,0,0,3,3,3,3,0,0,2,2,0,0,0,0,9],
+        [0,0,0,0,0,0,0,3,3,3,3,0,0,0,0,0,0,0,0,9],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,9],
+        [9,0,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,0,9],
+        [9,4,4,4,4,4,0,0,0,0,0,0,4,4,4,4,4,4,4,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,2,2,2,0,0,0,0,0,0,0,0,0,2,2,2,0,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,9,9,9,9,9,9,9,0,0,0,9,9,9,9,9,9,9,9,9]
+      ]
+    },
+    cote: {
+      name: 'Côte Azuria',
+      lvlRange: [8, 13],
+      pool: ['psykok', 'magikarp', 'ptitard', 'tentacool', 'otaria', 'carapute', 'magnemix'],
+      exits: {
+        left: { to: 'foret', x: 18, y: 9 },
+        up:   { to: 'mont',  x: 9,  y: 16 }
+      },
+      map: [
+        [9,9,9,9,9,9,9,9,0,0,0,9,9,9,9,9,9,9,9,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,3,3,3,3,0,0,7,0,0,0,3,3,3,3,0,0,0,9],
+        [9,0,3,3,3,3,0,0,0,0,0,0,3,3,3,3,0,0,0,9],
+        [9,0,0,0,0,0,0,2,2,2,2,0,0,0,0,0,0,0,0,9],
+        [9,0,2,2,2,0,0,2,2,2,2,0,0,2,2,2,0,0,0,9],
+        [9,0,2,2,2,0,0,0,0,8,0,0,0,2,2,2,0,0,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,0,2,2,2,2,2,0,0,3,3,0,0,2,2,2,2,2,0,9],
+        [9,0,2,2,2,2,2,0,0,3,3,0,0,2,2,2,2,2,0,9],
+        [9,0,0,0,0,0,0,0,0,3,3,0,0,0,0,0,0,0,0,9],
+        [9,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,9],
+        [9,0,0,2,2,2,2,0,0,0,0,0,0,2,2,2,2,0,0,9],
+        [9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,9],
+        [9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9,9]
+      ]
+    }
+  };
+
+  const SOLID = new Set([1, 4, 5, 7, 8, 9, 10]);
+  const grassAnim = { tiles: [], timer: 0 };
+  function triggerGrassRustle(x, y) {
+    grassAnim.tiles.push({ x, y, life: 18 });
+  }
+
+
+  const state = {
+    zone: 'argenta',
+    mode: 'explore',
+    player: { x: 8, y: 8, dir: 'right', steps: 0 },
+    follower: { x: 9, y: 8, dir: 'left' },
+    balls: 10,
+    superBalls: 3,
+    money: 500,
+    team: [makeMonster('voltchu', 5)],
+    pc: [],
+    caughtSpecies: ['voltchu'],
+    dialog: [],
+    battle: null,
+    battleCursor: 0,
+    lastEncounterStep: -10
+  };
+
+  function getZone() { return ZONES[state.zone]; }
+  function getMap() { return getZone().map; }
+
+  function registerCaught(key) {
+    if (!state.caughtSpecies.includes(key)) state.caughtSpecies.push(key);
+  }
+
+  function saveGame() {
+    try {
+      localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify({
+        zone: state.zone, player: state.player, follower: state.follower,
+        balls: state.balls, superBalls: state.superBalls, money: state.money, team: state.team, pc: state.pc,
+        caughtSpecies: state.caughtSpecies, defeatedTrainers: Object.values(TRAINERS).flat().filter(t => t.defeated).map(t => t.id)
+      }));
+    } catch (_) {}
+    showDialog(['Partie sauvegardée !']);
+    beep(780, 0.12);
+  }
+
+  function loadGame() {
+    try {
+      const raw = localStorage.getItem('voltchu_gbc_save_v4');
+      if (!raw) return;
+      const d = JSON.parse(raw);
+      if (d.zone && ZONES[d.zone]) state.zone = d.zone;
+      if (d.player) state.player = d.player;
+      if (d.follower) state.follower = d.follower;
+      if (typeof d.balls === 'number') state.balls = d.balls;
+      if (typeof d.superBalls === 'number') state.superBalls = d.superBalls;
+      if (typeof d.money === 'number') state.money = d.money;
+      if (Array.isArray(d.team) && d.team.length) state.team = d.team;
+      if (Array.isArray(d.pc)) state.pc = d.pc;
+      if (Array.isArray(d.caughtSpecies)) state.caughtSpecies = d.caughtSpecies;
+      if (Array.isArray(d.defeatedTrainers)) Object.values(TRAINERS).flat().forEach(t => { t.defeated = d.defeatedTrainers.includes(t.id); });
+    } catch (_) {}
+  }
+
+  function resetGame() {
+    try { localStorage.removeItem('voltchu_gbc_save_v4'); } catch (_) {}
+    state.zone = 'argenta';
+    state.player = { x: 8, y: 8, dir: 'right', steps: 0 };
+    state.follower = { x: 9, y: 8, dir: 'left' };
+    state.balls = 10;
+    state.superBalls = 3;
+    state.money = 500;
+    state.team = [makeMonster('voltchu', 5)];
+    state.pc = [];
+    state.caughtSpecies = ['voltchu'];
+    Object.values(TRAINERS).flat().forEach(t => { t.defeated = false; t.x = t.homeX; t.y = t.homeY; });
+    state.mode = 'explore';
+    closeMenu();
+    showDialog(['Nouvelle partie lancée !', 'Voltchu te suit.']);
+  }
+
+  function showDialog(lines) {
+    state.dialog = [...lines];
+    state.mode = 'dialog';
+    beep(620, 0.05);
+  }
+
+  function healCenter() {
+    state.team.forEach(m => m.hp = m.maxHp);
+    state.balls = Math.max(state.balls, 10);
+    state.superBalls = Math.max(state.superBalls, 3);
+    showDialog([
+      "Bienvenue à l'Arène ARN. !",
+      'Ton équipe est soignée.',
+      'Tu as au moins 10 Balls.'
+    ]);
+    beep(880, 0.14);
+  }
+
+  function getActiveMonster() {
+    return state.team.find(m => m.hp > 0) || state.team[0];
+  }
+
+  function startWildBattle() {
+    const z = getZone();
+    const key = z.pool[Math.floor(Math.random() * z.pool.length)];
+    const [minL, maxL] = z.lvlRange;
+    const lvl = minL + Math.floor(Math.random() * (maxL - minL + 1));
+    const enemy = makeMonster(key, lvl);
+    state.battle = {
+      enemy,
+      msg: `Un ${enemy.name} N.${enemy.level} sauvage !`,
+      busy: false,
+      subMenu: 'main',
+      moveCursor: 0,
+      ballCursor: 0
+    };
+    state.battleCursor = 0;
+    state.mode = 'battle';
+    beep(320, 0.12, 'sawtooth', 0.06);
+  }
+
+  function tryTransition(dir) {
+    const exit = getZone().exits[dir];
+    if (!exit) return false;
+    state.zone = exit.to;
+    state.player.x = exit.x;
+    state.player.y = exit.y;
+    state.follower = { x: exit.x, y: exit.y, dir };
+    showDialog([`Zone : ${getZone().name}`]);
+    beep(540, 0.08);
+    return true;
+  }
+
+
+  function getZoneTrainers(zoneKey = state.zone) {
+    return TRAINERS[zoneKey] || [];
+  }
+
+  function getTrainerAt(x, y, zoneKey = state.zone) {
+    return getZoneTrainers(zoneKey).find(t => t.x === x && t.y === y) || null;
+  }
+
+  function startTrainerBattle(trainer) {
+    activeTrainer = trainer;
+    const clonedTeam = trainer.team.map(m => ({ ...m, hp: m.maxHp }));
+    const firstMon = clonedTeam[0];
+    state.battle = {
+      enemy: { ...firstMon },
+      trainer,
+      trainerTeam: clonedTeam,
+      trainerIdx: 0,
+      isTrainer: true,
+      msg: `${trainer.name} veut combattre !`,
+      busy: false,
+      subMenu: 'main',
+      moveCursor: 0,
+      ballCursor: 0
+    };
+    state.battleCursor = 0;
+    state.mode = 'battle';
+    beep(340, 0.14, 'sawtooth', 0.06);
+  }
+
+  function checkTrainerSight() {
+    if (state.mode !== 'explore') return;
+    const px = state.player.x, py = state.player.y;
+    for (const t of getZoneTrainers()) {
+      if (t.defeated) continue;
+      const dx = px - t.x, dy = py - t.y;
+      const seesPlayer =
+        (t.dir === 'right' && dy === 0 && dx > 0 && dx <= t.sight) ||
+        (t.dir === 'left'  && dy === 0 && dx < 0 && -dx <= t.sight) ||
+        (t.dir === 'down'  && dx === 0 && dy > 0 && dy <= t.sight) ||
+        (t.dir === 'up'    && dx === 0 && dy < 0 && -dy <= t.sight);
+      if (seesPlayer) {
+        t.dir = dx > 0 ? 'right' : dx < 0 ? 'left' : dy > 0 ? 'down' : 'up';
+        state.dialog = [`${t.name} : En garde !`];
+        state.mode = 'dialog';
+        state._pendingTrainerBattle = t;
+        beep(460, 0.12, 'square', 0.06);
+        return;
+      }
+    }
+  }
+
+  function updateTrainers() {
+    if (state.mode !== 'explore') return;
+    const map = getMap();
+    for (const t of getZoneTrainers()) {
+      if (state._pendingTrainerBattle === t || activeTrainer === t) continue;
+      t.moveTimer += 1;
+      if (t.moveTimer < 75) continue;
+      t.moveTimer = 0;
+      const dirs = [
+        ['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]
+      ];
+      const [dir, dx, dy] = dirs[Math.floor(Math.random() * dirs.length)];
+      t.dir = dir;
+      const nx = t.x + dx, ny = t.y + dy;
+      if (nx < 1 || nx >= COLS - 1 || ny < 1 || ny >= ROWS - 1) continue;
+      if (Math.abs(nx - t.homeX) > t.range || Math.abs(ny - t.homeY) > t.range) continue;
+      if (SOLID.has(map[ny][nx]) || map[ny][nx] === 2 || map[ny][nx] === 3 || map[ny][nx] === 6) continue;
+      if (state.player.x === nx && state.player.y === ny) continue;
+      if (state.follower.x === nx && state.follower.y === ny) continue;
+      if (getTrainerAt(nx, ny)) continue;
+      t.x = nx;
+      t.y = ny;
+      checkTrainerSight();
+    }
+  }
+
+  function movePlayer(dir) {
+    if (state.mode !== 'explore') return;
+    const prevX = state.player.x;
+    const prevY = state.player.y;
+    state.player.dir = dir;
+
+    const delta = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }[dir];
+    const nx = prevX + delta[0];
+    const ny = prevY + delta[1];
+
+    if (nx < 0) { tryTransition('left'); return; }
+    if (nx >= COLS) { tryTransition('right'); return; }
+    if (ny < 0) { tryTransition('up'); return; }
+    if (ny >= ROWS) { tryTransition('down'); return; }
+
+    const tile = getMap()[ny][nx];
+    if (SOLID.has(tile) || getTrainerAt(nx, ny)) {
+      beep(160, 0.04, 'triangle', 0.03);
+      return;
+    }
+
+    state.follower = { x: prevX, y: prevY, dir };
+    state.player.x = nx;
+    state.player.y = ny;
+    state.player.steps += 1;
+    beep(240 + (state.player.steps % 2) * 40, 0.03, 'triangle', 0.02);
+
+    if (state.zone === 'argenta' && tile === 6) {
+      healCenter();
+      return;
+    }
+    if (tile === 2) {
+      triggerGrassRustle(nx, ny);
+    }
+    if (tile === 2 && state.player.steps - state.lastEncounterStep > 2 && Math.random() < 0.28) {
+      state.lastEncounterStep = state.player.steps;
+      startWildBattle();
+      return;
+    }
+    checkTrainerSight();
+  }
+
+  function interact() {
+    if (state.mode === 'dialog') {
+      state.dialog.shift();
+      beep(520, 0.04);
+      if (!state.dialog.length) {
+        if (state._pendingTrainerBattle) {
+          const tr = state._pendingTrainerBattle;
+          state._pendingTrainerBattle = null;
+          startTrainerBattle(tr);
+        } else {
+          state.mode = 'explore';
+        }
+      }
+      return;
+    }
+    if (state.mode === 'explore') {
+      const delta = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }[state.player.dir];
+      const tx = state.player.x + delta[0];
+      const ty = state.player.y + delta[1];
+      const tile = getMap()[ty]?.[tx];
+      if (tile === 7) {
+        if (state.zone === 'argenta') showDialog(['ARGENTA : Arène ARN.', 'Est: Route 1 | Sud: Forêt']);
+        else if (state.zone === 'route1') showDialog(['ROUTE 1', 'Ouest: Argenta | Est: Mont']);
+        else if (state.zone === 'foret') showDialog(['FORÊT DE JADE', 'Nord: Argenta | Est: Côte']);
+        else if (state.zone === 'mont') showDialog(['MONT SÉLÉNITE', 'Ouest: Route 1 | Sud: Côte']);
+        else showDialog(['CÔTE AZURIA', 'Ouest: Forêt | Nord: Mont']);
+      } else if (getTrainerAt(tx, ty)) {
+        const tr = getTrainerAt(tx, ty);
+        if (tr.defeated) {
+          showDialog([`${tr.name} : Bien joué, tu m'as battu !`]);
+        } else {
+          state.dialog = [`${tr.name} : En garde !`];
+          state.mode = 'dialog';
+          state._pendingTrainerBattle = tr;
+          beep(460, 0.12, 'square', 0.06);
+        }
+      } else if (tile === 8) {
+        const z = getZone();
+        showDialog([`PNJ (${z.name}) :`, `Ici vivent ${z.pool.length} espèces !`]);
+      } else if (state.zone === 'argenta' && tile === 10) {
+        openShopMenu();
+      } else if (state.zone === 'argenta' && tile === 6) {
+        healCenter();
+      } else {
+        const lead = getActiveMonster();
+        showDialog([`${lead.name} est tout excité !`]);
+      }
+      return;
+    }
+    if (state.mode === 'battle') {
+      const b = state.battle;
+      if (!b || b.busy) return;
+      if (b.subMenu === 'moves') executeMove(b.moveCursor);
+      else if (b.subMenu === 'balls') executeBall(b.ballCursor);
+      else handleBattleSelect(state.battleCursor);
+    }
+  }
+
+  function executeMove(moveIdx) {
+    const b = state.battle;
+    if (!b || b.busy) return;
+    const playerMon = getActiveMonster();
+    const moves = getMovesFor(playerMon);
+    const mv = moves[moveIdx] || moves[0];
+    b.subMenu = 'main';
+    b.busy = true;
+    const dmg = Math.max(4, Math.round((playerMon.atk * mv.pwr - b.enemy.def * 0.6) * (0.85 + Math.random() * 0.3)));
+    b.enemy.hp = Math.max(0, b.enemy.hp - dmg);
+    b.msg = `${playerMon.name}: ${mv.name} (-${dmg})!`;
+    beep(600 + moveIdx * 120, 0.09);
+
+    setTimeout(() => {
+      if (b.enemy.hp <= 0) {
+        const gain = b.enemy.level * 12;
+        const reward = b.enemy.level * 35;
+        state.money += reward;
+        playerMon.xp += gain;
+        let lvlMsg = '';
+        while (playerMon.xp >= playerMon.nextXp) {
+          playerMon.xp -= playerMon.nextXp;
+          playerMon.level += 1;
+          playerMon.nextXp = playerMon.level * 22;
+          playerMon.maxHp += 5; playerMon.atk += 2; playerMon.def += 2;
+          playerMon.hp = playerMon.maxHp;
+          lvlMsg = ` Niv.${playerMon.level}!`;
+          beep(980, 0.16);
+        }
+        if (b.isTrainer && b.trainer) {
+          const nextIdx = b.trainerIdx + 1;
+          const tTeam = b.trainerTeam || b.trainer.team;
+          if (nextIdx < tTeam.length) {
+            b.trainerIdx = nextIdx;
+            b.enemy = { ...tTeam[nextIdx] };
+            b.msg = `${b.trainer.name} envoie ${b.enemy.name} !`;
+            setTimeout(() => { b.busy = false; }, 850);
+            return;
+          }
+          b.trainer.defeated = true;
+          const bonus = b.trainer.reward;
+          state.money += bonus;
+          b.msg = `${b.trainer.name} battu ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`;
+          activeTrainer = null;
+          setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 1400);
+          return;
+        }
+        b.msg = `${b.enemy.name} K.O.! +${reward}¥ +${gain}XP${lvlMsg}`;
+        setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 1250);
+        return;
+      }
+      enemyTurn();
+    }, 650);
+  }
+
+  function executeBall(kindIdx) {
+    const b = state.battle;
+    if (!b || b.busy) return;
+    if (b.isTrainer) {
+      b.msg = 'Impossible de capturer un monstre de dresseur !';
+      beep(190, 0.12);
+      return;
+    }
+    const isSuper = kindIdx === 1;
+    if (!isSuper && state.balls <= 0) {
+      b.msg = 'Plus de PokéBalls !';
+      beep(190, 0.12);
+      return;
+    }
+    if (isSuper && state.superBalls <= 0) {
+      b.msg = 'Plus de SuperBalls !';
+      beep(190, 0.12);
+      return;
+    }
+    if (isSuper) state.superBalls -= 1;
+    else state.balls -= 1;
+
+    b.subMenu = 'main';
+    b.busy = true;
+    const rate = SPECIES[b.enemy.key].catchRate * (isSuper ? 1.65 : 1.0);
+    const chance = Math.min(0.98, rate * (1.45 - (b.enemy.hp / b.enemy.maxHp) * 0.85));
+    b.msg = `${isSuper ? 'SuperBall' : 'PokéBall'} lancée...`;
+    beep(isSuper ? 860 : 720, 0.08);
+    setTimeout(() => {
+      if (Math.random() < chance) {
+        const caught = { ...b.enemy, hp: b.enemy.maxHp };
+        registerCaught(caught.key);
+        if (state.team.length < 6) {
+          state.team.push(caught);
+          b.msg = `${caught.name} capturé !`;
+        } else {
+          state.pc.push(caught);
+          b.msg = `${caught.name} -> PC !`;
+        }
+        beep(1040, 0.22);
+        setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 1200);
+      } else {
+        b.msg = `${b.enemy.name} s'est échappé !`;
+        setTimeout(enemyTurn, 650);
+      }
+    }, 700);
+  }
+
+  function handleBattleSelect(idx) {
+    const b = state.battle;
+    if (!b || b.busy) return;
+    const playerMon = getActiveMonster();
+
+    if (idx === 0) {
+      b.subMenu = 'moves';
+      b.moveCursor = 0;
+      b.msg = 'Choisis une attaque :';
+      beep(580, 0.05);
+    } else if (idx === 1) {
+      b.subMenu = 'balls';
+      b.ballCursor = 0;
+      b.msg = 'Choisis une Ball :';
+      beep(580, 0.05);
+    } else if (idx === 2) {
+      const nextIdx = state.team.findIndex(m => m !== playerMon && m.hp > 0);
+      if (nextIdx === -1) b.msg = 'Aucun autre monstre prêt !';
+      else {
+        const [chosen] = state.team.splice(nextIdx, 1);
+        state.team.unshift(chosen);
+        b.msg = `En avant ${chosen.name} !`;
+        b.busy = true;
+        setTimeout(enemyTurn, 650);
+      }
+    } else {
+      b.msg = 'Tu prends la fuite !';
+      beep(420, 0.07);
+      setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 500);
+    }
+  }
+
+  function enemyTurn() {
+    const b = state.battle;
+    if (!b) return;
+    const playerMon = getActiveMonster();
+    const dmg = Math.max(3, Math.round((b.enemy.atk * 1.2 - playerMon.def * 0.6) * (0.85 + Math.random() * 0.3)));
+    playerMon.hp = Math.max(0, playerMon.hp - dmg);
+    b.msg = `${b.enemy.name} attaque (-${dmg}) !`;
+    beep(230, 0.1, 'sawtooth', 0.05);
+    setTimeout(() => {
+      if (state.team.every(m => m.hp <= 0)) {
+        b.msg = "Retour à l'Arène ARN. !";
+        setTimeout(() => {
+          activeTrainer = null;
+          state._pendingTrainerBattle = null;
+          state.zone = 'argenta';
+          state.mode = 'explore'; state.battle = null;
+          state.player = { x: 13, y: 4, dir: 'down', steps: state.player.steps };
+          healCenter();
+        }, 1150);
+        return;
+      }
+      b.busy = false;
+    }, 700);
+  }
+
+  function openTeamMenu() {
+    if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
+    const renderRow = (m, idx, isTeam) => `
+      <div class="menu-row">
+        <div><b>${m.name}</b> N.${m.level} (${m.type})<br>PV ${m.hp}/${m.maxHp} · ATQ ${m.atk}</div>
+        <div>
+          ${isTeam && idx > 0 ? `<button data-lead="${idx}">Lead</button>` : ''}
+          ${isTeam && state.team.length > 1 ? `<button data-pc="${idx}">PC</button>` : ''}
+          ${!isTeam && state.team.length < 6 ? `<button data-team="${idx}">Éq.</button>` : ''}
+        </div>
+      </div>`;
+    menuOverlay.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b>ÉQUIPE (${state.team.length}/6)</b>
+        <button id="closeMenuBtn" style="background:#fff;border:2px solid #182018;padding:2px 6px;font-weight:bold;cursor:pointer;">X</button>
+      </div>
+      ${state.team.map((m, i) => renderRow(m, i, true)).join('')}
+      <b style="margin:6px 0 4px;">PC (${state.pc.length})</b>
+      ${state.pc.length ? state.pc.map((m, i) => renderRow(m, i, false)).join('') : '<div>Vide.</div>'}
+    `;
+    menuOverlay.classList.add('open');
+    menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
+    menuOverlay.querySelectorAll('[data-lead]').forEach(b => b.onclick = () => {
+      const [m] = state.team.splice(Number(b.dataset.lead), 1); state.team.unshift(m); openTeamMenu();
+    });
+    menuOverlay.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => {
+      const [m] = state.team.splice(Number(b.dataset.pc), 1); state.pc.push(m); openTeamMenu();
+    });
+    menuOverlay.querySelectorAll('[data-team]').forEach(b => b.onclick = () => {
+      const [m] = state.pc.splice(Number(b.dataset.team), 1); state.team.push(m); openTeamMenu();
+    });
+  }
+
+  function openDexMenu() {
+    if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
+    const keys = Object.keys(SPECIES);
+    menuOverlay.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b>POKÉDEX (${state.caughtSpecies.length}/${keys.length})</b>
+        <button id="closeMenuBtn" style="background:#fff;border:2px solid #182018;padding:2px 6px;font-weight:bold;cursor:pointer;">X</button>
+      </div>
+      ${keys.map((k, i) => {
+        const s = SPECIES[k];
+        const ok = state.caughtSpecies.includes(k);
+        return `<div class="menu-row"><div><b>#${String(i+1).padStart(2,'0')} ${ok ? s.name : '???'}</b> (${s.type})</div><div>${ok ? '✔' : '—'}</div></div>`;
+      }).join('')}
+    `;
+    menuOverlay.classList.add('open');
+    menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
+  }
+
+
+  function openShopMenu() {
+    if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
+    menuOverlay.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b>POKÉSHOP (${state.money}¥)</b>
+        <button id="closeMenuBtn" style="background:#fff;border:2px solid #182018;padding:2px 6px;font-weight:bold;cursor:pointer;">X</button>
+      </div>
+      <div class="menu-row">
+        <div><b>PokéBall</b> (Stock: ${state.balls})<br>Capture standard</div>
+        <button id="buyBall">100¥</button>
+      </div>
+      <div class="menu-row">
+        <div><b>SuperBall</b> (Stock: ${state.superBalls})<br>Capture x1.65</div>
+        <button id="buySuper">250¥</button>
+      </div>
+      <div class="menu-row">
+        <div><b>Soin Équipe</b><br>PV au max</div>
+        <button id="buyHeal">120¥</button>
+      </div>
+    `;
+    menuOverlay.classList.add('open');
+    menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
+    menuOverlay.querySelector('#buyBall').onclick = () => {
+      if (state.money >= 100) { state.money -= 100; state.balls += 1; beep(840, 0.08); openShopMenu(); }
+      else beep(180, 0.12);
+    };
+    menuOverlay.querySelector('#buySuper').onclick = () => {
+      if (state.money >= 250) { state.money -= 250; state.superBalls += 1; beep(920, 0.08); openShopMenu(); }
+      else beep(180, 0.12);
+    };
+    menuOverlay.querySelector('#buyHeal').onclick = () => {
+      if (state.money >= 120) { state.money -= 120; state.team.forEach(m => m.hp = m.maxHp); beep(980, 0.12); openShopMenu(); }
+      else beep(180, 0.12);
+    };
+  }
+
+  function closeMenu() { menuOverlay.classList.remove('open'); }
+
+  // ===== DÉCORS PIXEL ART HAUTE FIDÉLITÉ (inchangés) =====
+  function drawTileGround(x, y) {
+    ctx.fillStyle = P.W;
+    ctx.fillRect(x, y, TILE, TILE);
+    ctx.fillStyle = P.L;
+    ctx.fillRect(x + 2, y + 3, 2, 1);
+    ctx.fillRect(x + 5, y + 3, 2, 1);
+    ctx.fillRect(x + 3, y + 5, 2, 1);
+    ctx.fillRect(x + 11, y + 11, 2, 1);
+    ctx.fillRect(x + 14, y + 11, 2, 1);
+    ctx.fillRect(x + 12, y + 13, 2, 1);
+  }
+
+  function drawTileCheckered(x, y) {
+    ctx.fillStyle = P.L;
+    ctx.fillRect(x, y, TILE, TILE);
+    ctx.fillStyle = P.W;
+    for (let dy = 0; dy < TILE; dy += 2) {
+      for (let dx = (dy % 4 === 0 ? 0 : 1); dx < TILE; dx += 2) {
+        ctx.fillRect(x + dx, y + dy, 1, 1);
+      }
+    }
+  }
+
+  function drawTileTallGrass(x, y) {
+    const sway = Math.round(Math.sin(grassAnim.timer * 0.12 + (x + y) * 0.08) * 1.2);
+    ctx.fillStyle = P.L;
+    ctx.fillRect(x, y, TILE, TILE);
+    ctx.fillStyle = P.M;
+    ctx.fillRect(x + 1, y + 11, 14, 4);
+    ctx.fillStyle = P.D;
+    [1, 6, 11].forEach(ox => {
+      ctx.fillRect(x + ox, y + 10, 1, 4);
+      ctx.fillRect(x + ox + 1 + sway, y + 6, 1, 8);
+      ctx.fillRect(x + ox + 2 + sway, y + 8, 1, 6);
+      ctx.fillRect(x + ox + 3, y + 10, 1, 4);
+    });
+    const active = grassAnim.tiles.find(t => t.x * TILE === x && t.y * TILE === y);
+    if (active) {
+      ctx.fillStyle = P.W;
+      ctx.fillRect(x + 3, y + 2, 2, 2);
+      ctx.fillRect(x + 11, y + 4, 2, 2);
+      ctx.fillRect(x + 7, y + 1, 2, 2);
+    }
+  }
+
+  function drawTileLedge(x, y) {
+    ctx.fillStyle = P.W;
+    ctx.fillRect(x, y, TILE, TILE);
+    ctx.fillStyle = P.K;
+    ctx.fillRect(x, y + 2, TILE, 12);
+    ctx.fillStyle = P.L;
+    ctx.fillRect(x + 1, y + 3, 6, 5);
+    ctx.fillRect(x + 9, y + 3, 6, 5);
+    ctx.fillStyle = P.M;
+    ctx.fillRect(x + 1, y + 6, 6, 2);
+    ctx.fillRect(x + 9, y + 6, 6, 2);
+    ctx.fillStyle = P.B;
+    ctx.fillRect(x + 1, y + 8, 6, 5);
+    ctx.fillRect(x + 9, y + 8, 6, 5);
+    ctx.fillStyle = P.D;
+    ctx.fillRect(x + 7, y + 3, 2, 10);
+  }
+
+  function drawTileFencePost(x, y) {
+    ctx.fillStyle = P.W;
+    ctx.fillRect(x, y, TILE, TILE);
+    [2, 10].forEach(ox => {
+      ctx.fillStyle = P.K;
+      ctx.fillRect(x + ox, y + 1, 6, 14);
+      ctx.fillStyle = P.W;
+      ctx.fillRect(x + ox + 1, y + 2, 2, 12);
+      ctx.fillStyle = P.B;
+      ctx.fillRect(x + ox + 3, y + 2, 2, 12);
+      ctx.fillStyle = P.C;
+      ctx.fillRect(x + ox + 4, y + 10, 1, 4);
+    });
+  }
+
+  function drawTileSign(x, y) {
+    drawTileGround(x, y);
+    ctx.fillStyle = P.K;
+    ctx.fillRect(x + 1, y + 2, 14, 10);
+    ctx.fillStyle = P.W;
+    ctx.fillRect(x + 2, y + 3, 12, 8);
+    ctx.fillStyle = P.C;
+    ctx.fillRect(x + 3, y + 5, 4, 2);
+    ctx.fillRect(x + 9, y + 5, 4, 2);
+    ctx.fillRect(x + 3, y + 8, 9, 1);
+    ctx.fillStyle = P.K;
+    ctx.fillRect(x + 3, y + 12, 2, 3);
+    ctx.fillRect(x + 11, y + 12, 2, 3);
+  }
+
+  function drawTileTree(x, y) {
+    ctx.fillStyle = P.L;
+    ctx.fillRect(x, y, TILE, TILE);
+    ctx.fillStyle = P.K;
+    ctx.fillRect(x + 1, y + 1, 14, 14);
+    ctx.fillStyle = P.M;
+    ctx.fillRect(x + 2, y + 2, 12, 10);
+    ctx.fillStyle = P.L;
+    ctx.fillRect(x + 3, y + 3, 5, 4);
+    ctx.fillRect(x + 9, y + 4, 4, 3);
+    ctx.fillStyle = P.D;
+    ctx.fillRect(x + 2, y + 10, 12, 2);
+    ctx.fillRect(x + 5, y + 12, 6, 2);
+  }
+
+  function drawArenaBuilding() {
+    const x = 6 * TILE, y = 0, w = 10 * TILE, h = 4 * TILE;
+    ctx.fillStyle = P.K;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = P.W;
+    ctx.fillRect(x + 2, y + 16, w - 4, h - 18);
+
+    ctx.fillStyle = P.B;
+    ctx.fillRect(x + 2, y + 2, w - 4, 14);
+    ctx.fillStyle = P.C;
+    for (let i = 0; i < w - 4; i += 8) ctx.fillRect(x + 2 + i, y + 2, 2, 14);
+    ctx.fillRect(x + 2, y + 12, w - 4, 4);
+
+    ctx.fillStyle = P.M;
+    ctx.fillRect(x + 2, y + 16, w - 4, 6);
+
+    [16, 124].forEach(ox => {
+      ctx.fillStyle = P.K;
+      ctx.fillRect(x + ox, y + 10, 20, 12);
+      ctx.fillStyle = P.L;
+      ctx.fillRect(x + ox + 2, y + 12, 7, 8);
+      ctx.fillStyle = P.W;
+      ctx.fillRect(x + ox + 11, y + 12, 7, 8);
+    });
+
+    ctx.fillStyle = P.K;
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText('ARN.', x + 64, y + 22);
+
+    for (let i = 0; i < 6; i++) {
+      const fx = x + 10 + i * 16;
+      if (i === 5) continue;
+      ctx.fillStyle = P.K;
+      ctx.fillRect(fx, y + 36, 13, 14);
+      ctx.fillStyle = P.L;
+      ctx.fillRect(fx + 2, y + 38, 9, 10);
+      ctx.fillStyle = P.W;
+      ctx.fillRect(fx + 2, y + 38, 4, 5);
+    }
+
+    const dx = 13 * TILE, dy = 3 * TILE - 12;
+    ctx.fillStyle = P.K;
+    ctx.fillRect(dx, dy, 16, 28);
+    ctx.fillStyle = P.C;
+    ctx.fillRect(dx + 2, dy + 2, 12, 24);
+    ctx.fillStyle = P.B;
+    ctx.fillRect(dx + 3, dy + 4, 10, 10);
+  }
+
+  function drawExplore() {
+    const map = getMap();
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const t = map[r][c];
+        const x = c * TILE, y = r * TILE;
+        if (t === 0) drawTileGround(x, y);
+        else if (t === 1) drawTileFencePost(x, y);
+        else if (t === 2) drawTileTallGrass(x, y);
+        else if (t === 3) drawTileCheckered(x, y);
+        else if (t === 4) drawTileLedge(x, y);
+        else if (t === 5 || t === 6) drawTileGround(x, y);
+        else if (t === 7) drawTileSign(x, y);
+        else if (t === 8) { drawTileCheckered(x, y); drawPixelSprite(SPR_NPC, x, y, 1); }
+        else if (t === 9) drawTileTree(x, y);
+        else if (t === 10) { drawTileCheckered(x, y); ctx.fillStyle = P.K; ctx.fillRect(x+1,y+2,14,12); ctx.fillStyle = P.B; ctx.fillRect(x+2,y+3,12,5); ctx.fillStyle = P.R; ctx.fillRect(x+2,y+8,12,5); ctx.fillStyle = P.W; ctx.font='bold 7px monospace'; ctx.fillText('SHOP',x+2,y+12); }
+      }
+    }
+
+    if (state.zone === 'argenta') drawArenaBuilding();
+    for (const tr of getZoneTrainers()) {
+      const flip = tr.dir === 'right';
+      drawPixelSprite(SPR_NPC, tr.x * TILE, tr.y * TILE, 1, flip);
+      if (!tr.defeated) {
+        ctx.fillStyle = P.R;
+        ctx.fillRect(tr.x * TILE + 6, tr.y * TILE - 5, 4, 4);
+      }
+    }
+    drawPixelSprite(SPR_VOLTCHU, state.follower.x * TILE, state.follower.y * TILE, 1, state.follower.dir === 'right');
+
+    const p = state.player;
+    const spr = p.dir === 'up' ? SPR_PLAYER_UP : (p.dir === 'left' || p.dir === 'right' ? SPR_PLAYER_SIDE : SPR_PLAYER_DOWN);
+    drawPixelSprite(spr, p.x * TILE, p.y * TILE, 1, p.dir === 'right');
+
+    if (state.mode === 'dialog' && state.dialog.length) {
+      ctx.fillStyle = P.W;
+      ctx.fillRect(6, canvas.height - 62, canvas.width - 12, 56);
+      ctx.strokeStyle = P.K;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(6, canvas.height - 62, canvas.width - 12, 56);
+      ctx.fillStyle = P.K;
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(state.dialog[0], 14, canvas.height - 34);
+      ctx.font = '9px monospace';
+      ctx.fillText('[A] ▼', canvas.width - 42, canvas.height - 14);
+    }
+  }
+
+  function drawBattle() {
+    const b = state.battle;
+    const p = getActiveMonster();
+    ctx.fillStyle = P.W;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = P.L;
+    ctx.beginPath(); ctx.ellipse(238, 92, 52, 14, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(76, 174, 56, 14, 0, 0, Math.PI * 2); ctx.fill();
+
+    drawPixelSprite(SPR_MONSTERS[b.enemy.key], 206, 26, 4);
+    drawPixelSprite(SPR_MONSTERS[p.key], 44, 108, 4, true);
+
+    ctx.fillStyle = P.K;
+    ctx.font = 'bold 12px monospace';
+    ctx.fillText(`${b.enemy.name} N.${b.enemy.level}`, 14, 24);
+    drawHpBar(14, 30, 120, b.enemy.hp, b.enemy.maxHp);
+
+    ctx.fillStyle = P.K;
+    ctx.fillText(`${p.name} N.${p.level}`, 176, 134);
+    drawHpBar(176, 140, 124, p.hp, p.maxHp);
+    ctx.font = 'bold 10px monospace';
+    ctx.fillText(`PV ${p.hp}/${p.maxHp}`, 176, 162);
+
+    ctx.fillStyle = P.W;
+    ctx.fillRect(6, 184, canvas.width - 12, 98);
+    ctx.strokeStyle = P.K;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(6, 184, canvas.width - 12, 98);
+
+    ctx.fillStyle = P.K;
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(b.msg, 14, 206);
+
+    if (b.subMenu === 'moves') {
+      const moves = getMovesFor(p);
+      moves.forEach((mv, i) => {
+        const oy = 224 + i * 18;
+        if (i === b.moveCursor) { ctx.fillStyle = P.L; ctx.fillRect(12, oy - 11, 294, 16); }
+        ctx.fillStyle = P.K;
+        ctx.fillText(`${i === b.moveCursor ? '▶ ' : ''}${mv.name} (x${mv.pwr.toFixed(2)})`, 16, oy);
+      });
+    } else if (b.subMenu === 'balls') {
+      const bOpts = [
+        `PokéBall (x${state.balls})`,
+        `SuperBall (x${state.superBalls})`
+      ];
+      bOpts.forEach((opt, i) => {
+        const oy = 232 + i * 26;
+        if (i === b.ballCursor) { ctx.fillStyle = P.L; ctx.fillRect(12, oy - 12, 240, 18); }
+        ctx.fillStyle = P.K;
+        ctx.fillText(`${i === b.ballCursor ? '▶ ' : ''}${opt}`, 16, oy);
+      });
+    } else {
+      const opts = ['ATTAQUE', 'BALL', 'CHANGER', 'FUITE'];
+      opts.forEach((opt, i) => {
+        const col = i % 2, row = Math.floor(i / 2);
+        const ox = 16 + col * 150, oy = 232 + row * 26;
+        if (i === state.battleCursor) {
+          ctx.fillStyle = P.L;
+          ctx.fillRect(ox - 4, oy - 12, 130, 18);
+        }
+        ctx.fillStyle = P.K;
+        ctx.fillText(`${i === state.battleCursor ? '▶ ' : ''}${opt}`, ox, oy);
+      });
+    }
+  }
+
+  function drawHpBar(x, y, w, hp, maxHp) {
+    ctx.fillStyle = P.W;
+    ctx.fillRect(x, y, w, 9);
+    const ratio = Math.max(0, hp / maxHp);
+    ctx.fillStyle = ratio > 0.5 ? P.M : ratio > 0.25 ? P.Y : P.R;
+    ctx.fillRect(x, y, w * ratio, 9);
+    ctx.strokeStyle = P.K;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, w, 9);
+  }
+
+  function render() {
+    updateTrainers();
+    grassAnim.timer += 1;
+    grassAnim.tiles.forEach(t => t.life -= 1);
+    grassAnim.tiles = grassAnim.tiles.filter(t => t.life > 0);
+    if (state.mode === 'battle' && state.battle) drawBattle();
+    else drawExplore();
+    const lead = getActiveMonster();
+    document.getElementById('hudZone').textContent = getZone().name;
+    document.getElementById('hudPos').textContent = `${lead.name} N.${lead.level}`;
+    document.getElementById('hudBalls').textContent = `B:${state.balls} SB:${state.superBalls}`;
+    document.getElementById('hudMoney').textContent = `${state.money}¥`;
+    document.getElementById('hudTeam').textContent = `Équipe: ${state.team.length}/6`;
+    requestAnimationFrame(render);
+  }
+
+  document.querySelectorAll('[data-dir]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const dir = btn.dataset.dir;
+      if (state.mode === 'battle' && state.battle) {
+        const b = state.battle;
+        if (b.subMenu === 'moves') {
+          const len = getMovesFor(getActiveMonster()).length;
+          if (dir === 'down') b.moveCursor = (b.moveCursor + 1) % len;
+          if (dir === 'up') b.moveCursor = (b.moveCursor + len - 1) % len;
+        } else if (b.subMenu === 'balls') {
+          if (dir === 'down' || dir === 'up') b.ballCursor = (b.ballCursor + 1) % 2;
+        } else {
+          if (dir === 'right') state.battleCursor = (state.battleCursor + 1) % 4;
+          if (dir === 'left') state.battleCursor = (state.battleCursor + 3) % 4;
+          if (dir === 'down' || dir === 'up') state.battleCursor = (state.battleCursor + 2) % 4;
+        }
+        beep(440, 0.03);
+      } else movePlayer(dir);
+    });
+  });
+
+  document.getElementById('btnA').addEventListener('click', interact);
+  document.getElementById('btnB').addEventListener('click', () => {
+    if (menuOverlay.classList.contains('open')) closeMenu();
+    else if (state.mode === 'battle' && state.battle && !state.battle.busy) {
+      if (state.battle.subMenu !== 'main') { state.battle.subMenu = 'main'; state.battle.msg = 'Que faire ?'; beep(420, 0.04); }
+      else { state.battleCursor = 3; handleBattleSelect(3); }
+    }
+  });
+  document.getElementById('btnTeam').addEventListener('click', openTeamMenu);
+  document.getElementById('btnDex').addEventListener('click', openDexMenu);
+  document.getElementById('btnShop').addEventListener('click', openShopMenu);
+  document.getElementById('btnSave').addEventListener('click', saveGame);
+  document.getElementById('btnReset').addEventListener('click', resetGame);
+  document.getElementById('btnAudio').addEventListener('click', (e) => {
+    soundOn = !soundOn; e.target.textContent = `SON: ${soundOn ? 'ON' : 'OFF'}`;
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
+    if (k === 'arrowup' || k === 'w') document.querySelector('[data-dir="up"]').click();
+    else if (k === 'arrowdown' || k === 's') document.querySelector('[data-dir="down"]').click();
+    else if (k === 'arrowleft' || k === 'a') document.querySelector('[data-dir="left"]').click();
+    else if (k === 'arrowright' || k === 'd') document.querySelector('[data-dir="right"]').click();
+    else if (k === ' ' || k === 'enter') interact();
+    else if (k === 'escape' || k === 'x') document.getElementById('btnB').click();
+  });
+
+  loadGame();
+  showDialog(['Bienvenue à Argenta !', '5 zones & 26 monstres !']);
+  render();
+})();
+</script>
+</body>
+</html>
