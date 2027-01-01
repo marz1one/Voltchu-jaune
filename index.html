@@ -2283,6 +2283,16 @@
     if (ny >= ROWS) { tryTransition('down'); return; }
 
     const tile = getMap()[ny][nx];
+    // Sortie du Pokéshop déclenchée directement au franchissement du seuil.
+    // Ne pas dépendre d'une interaction directionnelle sur la porte derrière soi.
+    if (state.zone.startsWith('shop_') && tile === 19) {
+      const back = state._shopReturn || 'cote';
+      state.zone = back;
+      state.player.x = 5; state.player.y = 12; state.player.dir = 'up';
+      state.follower = {x:5,y:13,dir:'up'};
+      showDialog(['À bientôt !','Bonne route, Dresseur.']);
+      return;
+    }
     // Les seuils des Pokéshops sont franchissables : déclencher l'entrée
     // au moment où le joueur marche dessus, sinon il dépasse la porte
     // et ne peut plus l'interagir puisqu'elle se retrouve derrière lui.
