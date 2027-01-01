@@ -1667,24 +1667,21 @@
   }
 
   // Un seul Sylvarion au total, équipe + PC réunis.
-  // On conserve le premier de l'équipe, sinon le premier du PC.
+  // En cas de doublons, la forme Méga est prioritaire et elle est conservée.
   function enforceSingleSylvarion() {
-    let kept = false;
-    state.team = state.team.filter(mon => {
-      if (mon && mon.key === 'sylvarion') {
-        if (kept) return false;
-        kept = true;
-      }
+    const all = [...state.team, ...state.pc];
+    const mega = all.find(mon => mon && mon.key === 'sylvarion' && mon.mega === true);
+    const kept = mega || all.find(mon => mon && mon.key === 'sylvarion') || null;
+    let retained = false;
+    const filterUnique = list => list.filter(mon => {
+      if (!mon || mon.key !== 'sylvarion') return true;
+      if (retained || mon !== kept) return false;
+      retained = true;
       return true;
     });
-    state.pc = state.pc.filter(mon => {
-      if (mon && mon.key === 'sylvarion') {
-        if (kept) return false;
-        kept = true;
-      }
-      return true;
-    });
-    return kept;
+    state.team = filterUnique(state.team);
+    state.pc = filterUnique(state.pc);
+    return !!kept;
   }
 
   function getSaveData() {
@@ -2335,6 +2332,7 @@
             const acceptMega = window.confirm(`${baseName} a atteint le niveau 50 et peut méga-évoluer !\\n\\nVeux-tu déclencher sa Méga-Évolution ?`);
             if (acceptMega) {
               playerMon.mega = true;
+              enforceSingleSylvarion();
               playerMon.name = baseName + ' Méga';
               playerMon.maxHp = Math.round(playerMon.maxHp * 1.30);
               playerMon.atk = Math.round(playerMon.atk * 1.40);
