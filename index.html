@@ -1724,6 +1724,22 @@
         }
       }
     }
+    // Dégage aussi les cases d'arrivée déclarées par les régions voisines :
+    // le joueur ne doit pas apparaître contre un rocher ou un décor solide.
+    for (const source of Object.values(ZONES)) {
+      for (const exit of Object.values(source.exits || {})) {
+        const target=ZONES[exit.to];
+        if (!target || !target.map) continue;
+        const map=target.map, w=map[0].length, h=map.length;
+        const lx=Math.max(2,Math.min(w-3,exit.x));
+        const ly=Math.max(2,Math.min(h-3,exit.y));
+        for(let yy=ly-1;yy<=ly+1;yy++) for(let xx=lx-1;xx<=lx+1;xx++) map[yy][xx]=3;
+        let x=lx, y=ly;
+        while(x!==15){x+=x<15?1:-1;paintPath(map,x,y);}
+        while(y!==13){y+=y<13?1:-1;paintPath(map,x,y);}
+        paintPath(map,15,13);
+      }
+    }
   }
   widenAllZoneExits();
   ZONES.marais.map[19][24] = 18;
