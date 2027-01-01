@@ -2431,7 +2431,7 @@
           if (wonFlora && !state.badges.includes('emeraude')) state.badges.push('emeraude');
           if (wonOrion && !state.badges.includes('astral')) state.badges.push('astral');
           // Sauvegarde immédiatement la victoire et le badge, même sans sauvegarde manuelle.
-          if (wonOndine || wonRayan || wonFlora || wonOrion) {
+          if (wonOndine || wonRayan || wonFlora || wonOrion || wonEliteBoss) {
             try { localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify(getSaveData())); } catch (_) {}
           }
           const justUnlockedAzuriaBoss = b.trainer.id === 't_azu_3' && azuriaBossUnlocked();
