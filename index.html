@@ -1640,6 +1640,16 @@
   installRegionalPokeshop('jungle',3,8);
   installRegionalPokeshop('astral',3,8);
 
+  const REGIONAL_SHOPS={cote:{seller:'Vendeur Marin'},desert:{seller:'Vendeuse Jade'},jungle:{seller:'Marchand Sylve'},astral:{seller:'Marchande Stella'}};
+  for(const key of Object.keys(REGIONAL_SHOPS)){
+    const map=Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>(x===0||y===0||x===WORLD_W-1||y===WORLD_H-1)?4:3));
+    for(let x=3;x<=26;x++){map[5][x]=4;map[6][x]=4;}
+    for(let y=7;y<=18;y++){map[y][3]=4;map[y][26]=4;}
+    for(let x=3;x<=26;x++)map[18][x]=4;
+    map[18][15]=19; map[10][15]=22;
+    for(const [x,y] of [[6,9],[7,9],[6,10],[7,10],[23,9],[24,9],[23,10],[24,10]])map[y][x]=4;
+    ZONES['shop_'+key]={name:'Pokéshop '+key,lvlRange:[1,1],pool:[],exits:{},map};
+  }
   // Argenta : les anciennes tuiles 5 étaient dessinées comme du sol mais
   // restaient solides, ce qui bloquait invisiblement le déplacement au nord.
   for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) {
@@ -2367,7 +2377,7 @@
           state._pendingTrainerBattle = null;
           startTrainerBattle(tr);
         } else {
-          state.mode = 'explore';
+          if(state._pendingShopOpen){state._pendingShopOpen=false;openShopMenu();} else state.mode='explore';
         }
       }
       return;
@@ -2377,7 +2387,14 @@
       const tx = state.player.x + delta[0];
       const ty = state.player.y + delta[1];
       const tile = getMap()[ty]?.[tx];
-      if (tile === 7) {
+      if(state.zone.startsWith('shop_') && tile===19){
+        const back=state._shopReturn||'cote';state.zone=back;state.player.x=5;state.player.y=12;state.player.dir='up';state.follower={x:5,y:13,dir:'up'};showDialog(['À bientôt !','Bonne route, Dresseur.']);
+      } else if(state.zone.startsWith('shop_') && tile===22){
+        const key=state.zone.slice(5),seller=REGIONAL_SHOPS[key].seller;
+        state.dialog=[seller+' : Bienvenue !','Tu trouveras ici tout le nécessaire.','Regarde mes articles !'];state.mode='dialog';state._pendingShopOpen=true;
+      } else if(tile===17 && REGIONAL_SHOPS[state.zone]){
+        state._shopReturn=state.zone;state.zone='shop_'+state.zone;state.player.x=15;state.player.y=16;state.player.dir='up';state.follower={x:15,y:17,dir:'up'};showDialog(['Bienvenue au Pokéshop !','Parle au vendeur derrière le comptoir pour acheter.']);
+      } else if (tile === 7) {
         if (state.zone === 'argenta') showDialog(['ARGENTA : Arène ARN.', 'Est: Route 1 | Sud: Forêt']);
         else if (state.zone === 'route1') showDialog(['ROUTE 1', 'Ouest: Argenta | Est: Mont']);
         else if (state.zone === 'foret') showDialog(['FORÊT DE JADE', 'Nord: Argenta | Est: Côte']);
@@ -3255,6 +3272,8 @@
         else if (t === 10) { drawTileCheckered(x, y); ctx.fillStyle = P.K; ctx.fillRect(x+1,y+2,14,12); ctx.fillStyle = P.B; ctx.fillRect(x+2,y+3,12,5); ctx.fillStyle = P.R; ctx.fillRect(x+2,y+8,12,5); ctx.fillStyle = P.W; ctx.font='bold 7px monospace'; ctx.fillText('SHOP',x+2,y+12); }
         else if(t===16){drawTileCheckered(x,y);ctx.fillStyle=P.K;ctx.fillRect(x+1,y+2,14,12);ctx.fillStyle='#e65b65';ctx.fillRect(x+2,y+3,12,5);ctx.fillStyle=P.W;ctx.fillRect(x+3,y+8,10,5);ctx.fillStyle=P.K;ctx.font='bold 6px monospace';ctx.fillText('CENTRE',x+2,y+12);}
         else if(t===17){drawTileCheckered(x,y);ctx.fillStyle=P.K;ctx.fillRect(x+1,y+2,14,12);ctx.fillStyle=P.B;ctx.fillRect(x+2,y+3,12,5);ctx.fillStyle=P.R;ctx.fillRect(x+2,y+8,12,5);ctx.fillStyle=P.W;ctx.font='bold 7px monospace';ctx.fillText('SHOP',x+2,y+12);}
+        else if(t===19){drawTileCheckered(x,y);ctx.fillStyle='#253448';ctx.fillRect(x+2,y+1,12,14);ctx.fillStyle='#d8a85d';ctx.fillRect(x+4,y+3,8,11);}
+        else if(t===22){drawTileCheckered(x,y);drawPixelSprite(SPR_NPC,x,y-3,1);}
         else if(t===18){drawTileGround(x,y);}
         else if(t===19){drawTileCheckered(x,y);ctx.fillStyle='#174e88';ctx.fillRect(x+2,y+1,12,14);ctx.fillStyle='#65d9ff';ctx.fillRect(x+4,y+3,8,11);}
         else if(t===20){drawTileBiomeFloor(x,y);}
@@ -3272,6 +3291,13 @@
       drawArgentaHouse(camX,camY,9,8,'shop');
     }
     if (['cote','desert','jungle','astral'].includes(state.zone)) drawArgentaHouse(camX,camY,3,8,'shop');
+    if(state.zone.startsWith('shop_')){
+      ctx.fillStyle='#27364a';ctx.fillRect((4-camX)*TILE,(4-camY)*TILE,22*TILE,2*TILE);
+      ctx.fillStyle='#b97843';ctx.fillRect((5-camX)*TILE,(7-camY)*TILE,20*TILE,2*TILE);
+      ctx.fillStyle='#e7c77d';ctx.fillRect((5-camX)*TILE,(7-camY)*TILE,20*TILE,2);
+      ctx.fillStyle='#f6e8bd';ctx.font='bold 10px monospace';ctx.textAlign='center';ctx.fillText('POKÉSHOP',(15-camX)*TILE,(4-camY)*TILE+11);ctx.textAlign='start';
+      for(const sx of [6,23]){ctx.fillStyle='#79563a';ctx.fillRect((sx-camX)*TILE,(8-camY)*TILE,2*TILE,3*TILE);ctx.fillStyle='#d7a45e';ctx.fillRect((sx-camX)*TILE+3,(8-camY)*TILE+3,2*TILE-6,2);}
+    }
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     if (state.zone === 'desert') drawDesertArenaBuilding(camX,camY);
     if(state.zone==='jungle')drawNewArenaBuilding(camX,camY,20,8,'EMERAUDE','#205b35','#43a85d','#a5e8a4');
