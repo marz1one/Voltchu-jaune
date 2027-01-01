@@ -243,6 +243,7 @@
     <button class="sys-btn" id="btnShop">BOUTIQUE</button>
     <button class="sys-btn" id="btnSave">SAUVEGARDES</button>
     <button class="sys-btn" id="btnReset">RESET</button>
+    <button class="sys-btn" id="btnBikeToggle">VÉLO: NON ACHETÉ</button>
     <button class="sys-btn" id="btnAudio">SON: ON</button>
   </div>
 </div>
@@ -1451,6 +1452,8 @@
     balls: 10,
     superBalls: 3,
     money: 500,
+    bikeOwned: false,
+    bikeActive: false,
     team: [makeMonster('voltchu', 5)],
     pc: [],
     caughtSpecies: ['voltchu'],
@@ -1473,6 +1476,7 @@
       version: 2, savedAt: new Date().toISOString(),
       zone: state.zone, player: state.player, follower: state.follower,
       balls: state.balls, superBalls: state.superBalls, money: state.money,
+      bikeOwned: state.bikeOwned, bikeActive: state.bikeActive,
       team: state.team, pc: state.pc, caughtSpecies: state.caughtSpecies,
       badges: state.badges,
       defeatedTrainers: Object.values(TRAINERS).flat().filter(t => t.defeated).map(t => t.id)
@@ -1621,6 +1625,8 @@
       if (typeof d.balls === 'number') state.balls = d.balls;
       if (typeof d.superBalls === 'number') state.superBalls = d.superBalls;
       if (typeof d.money === 'number') state.money = d.money;
+      state.bikeOwned = d.bikeOwned === true;
+      state.bikeActive = state.bikeOwned && d.bikeActive === true;
       if (Array.isArray(d.team) && d.team.length) {
         const validTeam = d.team.filter(m => m && SPECIES[String(m.key || '').replace(/_evo$/, '')] && Number.isFinite(m.level) &&
           Number.isFinite(m.hp) && Number.isFinite(m.maxHp));
@@ -1666,6 +1672,8 @@
     state.balls = 10;
     state.superBalls = 3;
     state.money = 500;
+    state.bikeOwned = false;
+    state.bikeActive = false;
     state.team = [makeMonster('voltchu', 5)];
     state.pc = [];
     state.caughtSpecies = ['voltchu'];
@@ -2269,6 +2277,10 @@
         <div><b>Soin Équipe</b><br>PV au max</div>
         <button id="buyHeal">120¥</button>
       </div>
+      <div class="menu-row">
+        <div><b>Vélo</b><br>${state.bikeOwned ? "Déjà acheté — déplacement rapide" : "Permet de se déplacer plus vite"}</div>
+        <button id="buyBike" ${state.bikeOwned ? "disabled" : ""}>${state.bikeOwned ? "ACHETÉ" : "10 000¥"}</button>
+      </div>
     `;
     menuOverlay.classList.add('open');
     menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
@@ -2284,9 +2296,29 @@
       if (state.money >= 120) { state.money -= 120; state.team.forEach(m => m.hp = m.maxHp); beep(980, 0.12); openShopMenu(); }
       else beep(180, 0.12);
     };
+    menuOverlay.querySelector('#buyBike').onclick = () => {
+      if (state.bikeOwned) return;
+      if (state.money >= 10000) { state.money -= 10000; state.bikeOwned = true; state.bikeActive = false; beep(1040, 0.12); openShopMenu(); updateBikeButton(); }
+      else beep(180, 0.12);
+    };
   }
 
   function closeMenu() { menuOverlay.classList.remove('open'); }
+
+  function updateBikeButton() {
+    const btn = document.getElementById('btnBikeToggle');
+    if (!btn) return;
+    btn.textContent = state.bikeOwned ? `VÉLO: ${state.bikeActive ? 'ON' : 'OFF'}` : 'VÉLO: NON ACHETÉ';
+    btn.title = state.bikeOwned ? 'Activer ou désactiver le vélo' : 'Acheter le vélo à la boutique pour 10 000¥';
+  }
+  function toggleBike() {
+    if (!state.bikeOwned) { showDialog(['Tu n’as pas encore de vélo !', 'Achète-le à la boutique pour 10 000¥.']); return; }
+    if (state.mode !== 'explore' && state.mode !== 'dialog') return;
+    state.bikeActive = !state.bikeActive;
+    updateBikeButton();
+    beep(state.bikeActive ? 920 : 480, 0.08);
+    showDialog([state.bikeActive ? 'VÉLO ACTIVÉ ! Tu vas plus vite.' : 'VÉLO DÉSACTIVÉ. Tu marches à pied.']);
+  }
 
   // ===== DÉCORS PIXEL ART HAUTE FIDÉLITÉ (inchangés) =====
   function drawTileGround(x, y) {
@@ -2752,6 +2784,7 @@
       document.getElementById('hudBalls').textContent = `B:${state.balls} SB:${state.superBalls}`;
       document.getElementById('hudMoney').textContent = `${state.money}¥`;
       document.getElementById('hudTeam').textContent = `Équipe: ${state.team.length}/6`;
+      updateBikeButton();
     } catch (error) {
       console.error('[Voltchu] Erreur de rendu :', error);
       // Keep the frame loop alive; the next valid frame can recover.
@@ -2803,7 +2836,7 @@
     if(state.mode==='battle' && state.battle)return;
     directionRepeatTimer=setInterval(()=>{
       if(heldDirection===dir)pressDirection(dir);
-    },145);
+    },state.bikeActive ? 85 : 220);
   }
   document.querySelectorAll('[data-dir]').forEach(btn=>{
     const dir=btn.dataset.dir;
@@ -2831,6 +2864,7 @@
   document.getElementById('btnShop').addEventListener('click', openShopMenu);
   document.getElementById('btnSave').addEventListener('click', openSaveMenu);
   document.getElementById('btnReset').addEventListener('click', resetGame);
+  document.getElementById('btnBikeToggle').addEventListener('click', toggleBike);
   document.getElementById('btnAudio').addEventListener('click', (e) => {
     soundOn = !soundOn; e.target.textContent = `SON: ${soundOn ? 'ON' : 'OFF'}`; if(soundOn)startMusic();else stopMusic();
   });
