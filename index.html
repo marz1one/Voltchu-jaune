@@ -2577,6 +2577,10 @@
   }
 
   function interact() {
+    if(menuOverlay.classList.contains('open') && bagHealSelection){
+      if(state.team.length){useBagPotion(bagHealCursor);}
+      return;
+    }
     if (state.mode === 'dialog') {
       state.dialog.shift();
       beep(520, 0.04);
@@ -3072,6 +3076,9 @@
     menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
   }
 
+  let bagHealSelection = false;
+  let bagHealCursor = 0;
+
   function useBagPotion(index) {
     const mon=state.team[index];
     if(!mon){beep(180,0.08);return;}
@@ -3112,11 +3119,29 @@
           <div><b>${m.name} N.${m.level}</b><br><small>PV : ${m.hp}/${m.maxHp}</small></div>
           <button data-use-potion="${i}" ${state.potions<=0||m.hp<=0||m.hp>=m.maxHp?'disabled':''}>SOIGNER</button>
         </div>`).join('')}
-      <div style="margin-top:4px;font-size:10px;">Une potion restaure jusqu’à 50 PV. Tu peux en utiliser hors combat à tout moment.</div>
+      <div id="bagHealHint" style="margin-top:4px;font-size:10px;">Flèches ▲ ▼ : choisir le Pokémon · A : soigner · B : fermer</div>
     `;
     menuOverlay.classList.add('open');
     menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
-    menuOverlay.querySelectorAll('[data-use-potion]').forEach(btn=>btn.onclick=()=>useBagPotion(Number(btn.dataset.usePotion)));
+    menuOverlay.querySelectorAll('[data-use-potion]').forEach(btn=>{
+      btn.type='button';
+      btn.onclick=(e)=>{e.preventDefault();e.stopPropagation();useBagPotion(Number(btn.dataset.usePotion));};
+    });
+    bagHealSelection = state.team.length > 0;
+    bagHealCursor = Math.min(bagHealCursor, Math.max(0,state.team.length-1));
+    updateBagHealSelection();
+  }
+
+  function updateBagHealSelection(){
+    if(!menuOverlay.classList.contains('open'))return;
+    menuOverlay.querySelectorAll('[data-use-potion]').forEach((btn)=>{
+      const selected=Number(btn.dataset.usePotion)===bagHealCursor;
+      btn.style.outline=selected?'3px solid #d84030':'';
+      btn.style.outlineOffset=selected?'2px':'';
+      btn.style.background=selected?'#fff2a8':'';
+    });
+    const hint=menuOverlay.querySelector('#bagHealHint');
+    if(hint)hint.textContent=bagHealSelection?'Flèches ▲ ▼ : choisir le Pokémon · A : soigner · B : fermer':'';
   }
 
   function openShopMenu(refresh = false) {
@@ -3285,7 +3310,7 @@
     if(audioBtn)audioBtn.textContent='SON: '+(soundOn?'ON':'OFF');
     if(soundOn)startMusic();else stopMusic();
   }
-  function closeMenu() { quickMenuActive=false;menuOverlay.classList.remove('open'); }
+  function closeMenu() { quickMenuActive=false;bagHealSelection=false;menuOverlay.classList.remove('open'); }
 
   function updateBikeButton() {
     const btn = document.getElementById('btnBikeToggle');
@@ -4001,6 +4026,11 @@
 
   function pressDirection(dir){
     startMusic();
+    if(menuOverlay.classList.contains('open') && bagHealSelection){
+      if(dir==='down'||dir==='right')bagHealCursor=(bagHealCursor+1)%Math.max(1,state.team.length);
+      else if(dir==='up'||dir==='left')bagHealCursor=(bagHealCursor+state.team.length-1)%Math.max(1,state.team.length);
+      updateBagHealSelection();beep(440,0.03);return;
+    }
     if(quickMenuActive){navigateQuickMenu(dir);return;}
     if (state.mode === 'battle' && state.battle) {
       // Stoppe toute répétition démarrée avant l'entrée en combat.
