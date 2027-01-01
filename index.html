@@ -1589,6 +1589,12 @@
   ZONES.astral.map[13][24]=18;
   ZONES.astral.map[14][15]=3;
   ZONES.astral.map[14][24]=3;
+  // Sortie extérieure réellement ouverte vers l'Archipel Orageux.
+  // La refonte de la carte recréait les bordures après l'ancienne ouverture :
+  // le joueur ne pouvait donc jamais atteindre la transition ouest.
+  for(let y=12;y<=14;y++) ZONES.astral.map[y][0]=3;
+  for(let x=0;x<=4;x++) for(let y=12;y<=14;y++) ZONES.astral.map[y][x]=3;
+  ZONES.astral.exits.left={to:'archipel',x:28,y:13};
   for(let y=2;y<24;y++) for(let x=2;x<28;x++) {
     if((x<5||x>25)&&(y<7||y>19)) ZONES.secret_cave.map[y][x]=4;
   }
