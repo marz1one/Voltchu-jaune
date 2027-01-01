@@ -248,7 +248,7 @@
 
 <div class="help">
   Clavier : <b>Flèches / WASD</b> pour marcher, <b>Espace / Entrée</b> pour A, <b>Échap / X</b> pour B.<br>
-  Explore <b>9 zones</b> et capture les <b>36 monstres</b> ! Les hautes herbes, terrains sauvages et zones hors chemin cachent des rencontres.
+  Explore <b>9 grandes régions</b> et capture les <b>36 monstres</b> ! Les hautes herbes, terrains sauvages et zones hors chemin cachent des rencontres.
 </div>
 
 <script>
@@ -257,8 +257,8 @@
   const ctx = canvas.getContext('2d');
   const menuOverlay = document.getElementById('menuOverlay');
   const TILE = 16;
-  const COLS = 20;
-  const ROWS = 18;
+  const COLS = 30;
+  const ROWS = 26;
 
   // Palette authentique Super Game Boy / Pokémon Jaune (inchangée)
   const P = {
@@ -818,6 +818,22 @@
   });
 
   let audioCtx = null;
+
+  let musicTimer=null, musicStep=0;
+  const melody=[659,784,880,784,659,523,587,659,784,880,988,880,784,659,587,523];
+  function musicTick(){
+    if(!soundOn)return;
+    try{
+      if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+      const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+      osc.type='square';osc.frequency.value=melody[musicStep%melody.length];
+      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.022,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+.16);
+      osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.17);musicStep++;
+    }catch(_){}
+  }
+  function startMusic(){if(!soundOn||musicTimer)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume();}catch(_){}musicTick();musicTimer=setInterval(musicTick,190);}
+  function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+
   let soundOn = true;
   function beep(freq = 520, dur = 0.08, type = 'square', vol = 0.05) {
     if (!soundOn) return;
@@ -1235,6 +1251,27 @@
   ZONES.mont.exits.right = { to:'glacier', x:1, y:9 };
   ZONES.mont.map[9][19] = 0;
 
+
+  // Grandes cartes 30x26 avec caméra centrée sur le joueur.
+  const WORLD_W=30, WORLD_H=26, MAP_OX=5, MAP_OY=4;
+  for (const [key,zone] of Object.entries(ZONES)) {
+    const old=zone.map;
+    const expanded=Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>(x===0||y===0||x===WORLD_W-1||y===WORLD_H-1)?9:0));
+    for(let y=0;y<old.length;y++) for(let x=0;x<old[y].length;x++) expanded[y+MAP_OY][x+MAP_OX]=old[y][x];
+    for(let y=1;y<WORLD_H-1;y++) for(let x=1;x<WORLD_W-1;x++) if(x<MAP_OX||x>=MAP_OX+20||y<MAP_OY||y>=MAP_OY+18) {
+      const n=(x*17+y*31+key.length*13)%23; if(n===0||n===1) expanded[y][x]=2; else if(n===8) expanded[y][x]=9;
+    }
+    for(const [dir,ex] of Object.entries(zone.exits||{})) {
+      ex.x+=MAP_OX; ex.y+=MAP_OY;
+      if(dir==='left'||dir==='right') { const x=dir==='left'?0:WORLD_W-1; expanded[ex.y][x]=0; expanded[ex.y][x+(dir==='left'?1:-1)]=0; }
+      else { const y=dir==='up'?0:WORLD_H-1; expanded[y][ex.x]=0; expanded[y+(dir==='up'?1:-1)][ex.x]=0; }
+    }
+    zone.map=expanded;
+  }
+  for(const group of Object.values(TRAINERS)) for(const t of group) {t.x+=MAP_OX;t.y+=MAP_OY;t.homeX+=MAP_OX;t.homeY+=MAP_OY;}
+  ZONES.argenta.map[12][7]=16;
+  ZONES.argenta.map[12][10]=17;
+
   const SOLID = new Set([1, 4, 5, 7, 8, 9, 10, 11, 13, 15]);
   const grassAnim = { tiles: [], timer: 0 };
   function triggerGrassRustle(x, y) {
@@ -1245,8 +1282,8 @@
   const state = {
     zone: 'argenta',
     mode: 'explore',
-    player: { x: 8, y: 8, dir: 'right', steps: 0 },
-    follower: { x: 9, y: 8, dir: 'left' },
+    player: { x: 13, y: 12, dir: 'right', steps: 0 },
+    follower: { x: 14, y: 12, dir: 'left' },
     balls: 10,
     superBalls: 3,
     money: 500,
@@ -1440,7 +1477,7 @@
     state.balls = Math.max(state.balls, 10);
     state.superBalls = Math.max(state.superBalls, 3);
     showDialog([
-      "Bienvenue à l'Arène ARN. !",
+      "Bienvenue au Centre Pokémon d'Argenta !",
       'Ton équipe est soignée.',
       'Tu as au moins 10 Balls.'
     ]);
@@ -1602,7 +1639,7 @@
     state.player.steps += 1;
     beep(240 + (state.player.steps % 2) * 40, 0.03, 'triangle', 0.02);
 
-    if (state.zone === 'argenta' && tile === 6) {
+    if ((state.zone === 'argenta' && tile === 6) || tile === 16) {
       healCenter();
       return;
     }
@@ -1662,9 +1699,9 @@
       } else if (tile === 8) {
         const z = getZone();
         showDialog([`PNJ (${z.name}) :`, `Ici vivent ${z.pool.length} espèces !`]);
-      } else if (state.zone === 'argenta' && tile === 10) {
+      } else if (tile === 10 || tile === 17) {
         openShopMenu();
-      } else if (state.zone === 'argenta' && tile === 6) {
+      } else if (tile === 6 || tile === 16) {
         healCenter();
       } else {
         const lead = getActiveMonster();
@@ -2117,10 +2154,12 @@
 
   function drawExplore() {
     const map = getMap();
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        const t = map[r][c];
-        const x = c * TILE, y = r * TILE;
+    const camX=Math.max(0,Math.min(COLS-20,state.player.x-10));
+    const camY=Math.max(0,Math.min(ROWS-18,state.player.y-9));
+    for(let r=camY;r<Math.min(ROWS,camY+18);r++) {
+      for(let c=camX;c<Math.min(COLS,camX+20);c++) {
+        const t=map[r][c];
+        const x=(c-camX)*TILE, y=(r-camY)*TILE;
         if (t === 0) drawTileGround(x, y);
         else if (t === 1) drawTileFencePost(x, y);
         else if (t === 2) drawTileTallGrass(x, y);
@@ -2131,6 +2170,8 @@
         else if (t === 8) { drawTileCheckered(x, y); drawPixelSprite(SPR_NPC, x, y, 1); }
         else if (t === 9) drawTileTree(x, y);
         else if (t === 10) { drawTileCheckered(x, y); ctx.fillStyle = P.K; ctx.fillRect(x+1,y+2,14,12); ctx.fillStyle = P.B; ctx.fillRect(x+2,y+3,12,5); ctx.fillStyle = P.R; ctx.fillRect(x+2,y+8,12,5); ctx.fillStyle = P.W; ctx.font='bold 7px monospace'; ctx.fillText('SHOP',x+2,y+12); }
+        else if(t===16){drawTileCheckered(x,y);ctx.fillStyle=P.K;ctx.fillRect(x+1,y+2,14,12);ctx.fillStyle='#e65b65';ctx.fillRect(x+2,y+3,12,5);ctx.fillStyle=P.W;ctx.fillRect(x+3,y+8,10,5);ctx.fillStyle=P.K;ctx.font='bold 6px monospace';ctx.fillText('CENTRE',x+2,y+12);}
+        else if(t===17){drawTileCheckered(x,y);ctx.fillStyle=P.K;ctx.fillRect(x+1,y+2,14,12);ctx.fillStyle=P.B;ctx.fillRect(x+2,y+3,12,5);ctx.fillStyle=P.R;ctx.fillRect(x+2,y+8,12,5);ctx.fillStyle=P.W;ctx.font='bold 7px monospace';ctx.fillText('SHOP',x+2,y+12);}
         else if (t >= 11 && t <= 15) drawBiomeTile(x, y, t);
       }
     }
@@ -2138,17 +2179,17 @@
     if (state.zone === 'argenta') drawArenaBuilding();
     for (const tr of getZoneTrainers()) {
       const flip = tr.dir === 'right';
-      drawPixelSprite(SPR_NPC, tr.x * TILE, tr.y * TILE, 1, flip);
+      drawPixelSprite(SPR_NPC,(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
       if (!tr.defeated) {
         ctx.fillStyle = P.R;
-        ctx.fillRect(tr.x * TILE + 6, tr.y * TILE - 5, 4, 4);
+        ctx.fillRect((tr.x-camX)*TILE+6,(tr.y-camY)*TILE-5,4,4);
       }
     }
-    drawPixelSprite(SPR_VOLTCHU, state.follower.x * TILE, state.follower.y * TILE, 1, state.follower.dir === 'right');
+    drawPixelSprite(SPR_VOLTCHU,(state.follower.x-camX)*TILE,(state.follower.y-camY)*TILE,1,state.follower.dir==='right');
 
     const p = state.player;
     const spr = p.dir === 'up' ? SPR_PLAYER_UP : (p.dir === 'left' || p.dir === 'right' ? SPR_PLAYER_SIDE : SPR_PLAYER_DOWN);
-    drawPixelSprite(spr, p.x * TILE, p.y * TILE, 1, p.dir === 'right');
+    drawPixelSprite(spr,(p.x-camX)*TILE,(p.y-camY)*TILE,1,p.dir==='right');
 
     if (state.mode === 'dialog' && state.dialog.length) {
       ctx.fillStyle = P.W;
@@ -2274,6 +2315,7 @@
 
   document.querySelectorAll('[data-dir]').forEach(btn => {
     btn.addEventListener('click', () => {
+      startMusic();
       const dir = btn.dataset.dir;
       if (state.mode === 'battle' && state.battle) {
         const b = state.battle;
@@ -2293,7 +2335,7 @@
     });
   });
 
-  document.getElementById('btnA').addEventListener('click', interact);
+  document.getElementById('btnA').addEventListener('click',()=>{startMusic();interact();});
   document.getElementById('btnB').addEventListener('click', () => {
     if (menuOverlay.classList.contains('open')) closeMenu();
     else if (state.mode === 'battle' && state.battle && !state.battle.busy) {
@@ -2307,10 +2349,11 @@
   document.getElementById('btnSave').addEventListener('click', openSaveMenu);
   document.getElementById('btnReset').addEventListener('click', resetGame);
   document.getElementById('btnAudio').addEventListener('click', (e) => {
-    soundOn = !soundOn; e.target.textContent = `SON: ${soundOn ? 'ON' : 'OFF'}`;
+    soundOn = !soundOn; e.target.textContent = `SON: ${soundOn ? 'ON' : 'OFF'}`; if(soundOn)startMusic();else stopMusic();
   });
 
   window.addEventListener('keydown', (e) => {
+    startMusic();
     if (e.repeat && !['arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())) return;
     const k = e.key.toLowerCase();
     if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
@@ -2323,7 +2366,7 @@
   });
 
   loadGame();
-  showDialog(['Bienvenue à Argenta !', '5 zones & 26 monstres !']);
+  showDialog(['Bienvenue à Voltchu !','Le Professeur Aurore t’attend à Argenta.','Une énergie inconnue perturbe les Pokémon.','Explore les régions et retrouve les 4 fragments','de la Pierre Éclair avant la Team Obscura !','Ta grande aventure commence maintenant.']);
   render();
 })();
 </script>
