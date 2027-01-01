@@ -2795,6 +2795,9 @@
     stopDirectionHold();
     heldDirection=dir;directionRepeatSource=source;
     pressDirection(dir);
+    // En combat, chaque pression ne déplace le curseur qu'une seule fois.
+    // La répétition continue reste réservée à l'exploration.
+    if(state.mode==='battle' && state.battle)return;
     directionRepeatTimer=setInterval(()=>{
       if(heldDirection===dir)pressDirection(dir);
     },145);
