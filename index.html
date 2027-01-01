@@ -1464,6 +1464,43 @@
     lastEncounterStep: -10
   };
 
+  // Réseau de chemins sûrs reliant le centre de chaque région à toutes ses sorties.
+  // Les chemins utilisent la tuile 3, déjà exclue des rencontres sauvages.
+  function buildInterZonePaths() {
+    for (const [key, zone] of Object.entries(ZONES)) {
+      if (!zone.exits || !zone.map || key.endsWith('_arena')) continue;
+      const map = zone.map;
+      const center = {x:15, y:13};
+      for (const dir of Object.keys(zone.exits)) {
+        let target = null;
+        if (dir === 'left' || dir === 'right') {
+          const x = dir === 'left' ? 0 : map[0].length - 1;
+          for (let y=1; y<map.length-1; y++) if (map[y][x] === 0) { target={x,y}; break; }
+        } else {
+          const y = dir === 'up' ? 0 : map.length - 1;
+          for (let x=1; x<map[0].length-1; x++) if (map[y][x] === 0) { target={x,y}; break; }
+        }
+        if (!target) continue;
+        // Couloir en L, assez large pour être lisible et facile à suivre.
+        const stepX = target.x >= center.x ? 1 : -1;
+        for (let x=center.x; x!==target.x+stepX; x+=stepX) {
+          if (x>=1 && x<map[0].length-1) for (let yy=center.y-1; yy<=center.y+1; yy++) {
+            if (yy>=1 && yy<map.length-1 && ![7,8,10,16,17,18].includes(map[yy][x])) map[yy][x]=3;
+          }
+        }
+        const stepY = target.y >= center.y ? 1 : -1;
+        for (let y=center.y; y!==target.y+stepY; y+=stepY) {
+          if (y>=1 && y<map.length-1) for (let xx=target.x-1; xx<=target.x+1; xx++) {
+            if (xx>=1 && xx<map[0].length-1 && ![7,8,10,16,17,18].includes(map[y][xx])) map[y][xx]=3;
+          }
+        }
+        if (dir === 'left' || dir === 'right') map[target.y][target.x]=3;
+        else map[target.y][target.x]=3;
+      }
+    }
+  }
+  buildInterZonePaths();
+
   function getZone() { return ZONES[state.zone]; }
   function getMap() { return getZone().map; }
 
@@ -1899,7 +1936,7 @@
     if (tile === 2) {
       triggerGrassRustle(nx, ny);
     }
-    const offPathEncounterTile = tile === 2 || tile === 0 || tile === 12 || tile === 14;
+    const offPathEncounterTile = tile !== 3 && (tile === 2 || tile === 0 || tile === 12 || tile === 14);
     const encounterChance = tile === 2 ? 0.28 : 0.13;
     if (offPathEncounterTile && state.player.steps - state.lastEncounterStep > 2 && Math.random() < encounterChance) {
       state.lastEncounterStep = state.player.steps;
@@ -2625,6 +2662,24 @@
     ctx.fillStyle='#8c8c79'; ctx.fillRect(doorX-4,y+h+1,24,3);
   }
 
+  // Petit vélo pixel-art dessiné sous le dresseur lorsqu'il est activé.
+  function drawBike(x,y,dir) {
+    ctx.save();
+    ctx.fillStyle='#182018';
+    ctx.fillRect(x+2,y+12,5,3); ctx.fillRect(x+10,y+12,5,3);
+    ctx.fillStyle='#f8fff0';
+    ctx.fillRect(x+3,y+13,3,1); ctx.fillRect(x+11,y+13,3,1);
+    ctx.fillStyle='#d84030';
+    ctx.fillRect(x+7,y+10,3,2); ctx.fillRect(x+6,y+8,2,2);
+    ctx.fillStyle='#182018';
+    ctx.fillRect(x+7,y+7,2,2); ctx.fillRect(x+10,y+8,3,1);
+    ctx.fillStyle='#f8e050';
+    ctx.fillRect(x+8,y+9,2,2);
+    if(dir==='left') { ctx.fillStyle='#182018'; ctx.fillRect(x+1,y+8,3,1); }
+    if(dir==='right') { ctx.fillStyle='#182018'; ctx.fillRect(x+12,y+8,3,1); }
+    ctx.restore();
+  }
+
   function drawExplore() {
     const map = getMap();
     const camX=Math.max(0,Math.min(COLS-20,state.player.x-10));
@@ -2673,8 +2728,10 @@
     drawPixelSprite(SPR_VOLTCHU,(state.follower.x-camX)*TILE,(state.follower.y-camY)*TILE,1,state.follower.dir==='right');
 
     const p = state.player;
+    const px=(p.x-camX)*TILE, py=(p.y-camY)*TILE;
+    if (state.bikeActive) drawBike(px,py,p.dir);
     const spr = p.dir === 'up' ? SPR_PLAYER_UP : (p.dir === 'left' || p.dir === 'right' ? SPR_PLAYER_SIDE : SPR_PLAYER_DOWN);
-    drawPixelSprite(spr,(p.x-camX)*TILE,(p.y-camY)*TILE,1,p.dir==='right');
+    drawPixelSprite(spr,px,py,1,p.dir==='right');
 
     if (state.mode === 'dialog' && state.dialog.length) {
       ctx.fillStyle = P.W;
