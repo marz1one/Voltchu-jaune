@@ -2309,7 +2309,9 @@
       startWildBattle();
       return;
     }
-    if (SOLID.has(tile) || getTrainerAt(nx, ny)) {
+    // Le vendeur du Pokéshop occupe réellement sa case : impossible de le traverser.
+    // On peut toujours lui parler depuis la case voisine avec le bouton d'interaction.
+    if (SOLID.has(tile) || (state.zone.startsWith('shop_') && tile === 22) || getTrainerAt(nx, ny)) {
       beep(160, 0.04, 'triangle', 0.03);
       return;
     }
