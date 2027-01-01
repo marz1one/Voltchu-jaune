@@ -439,18 +439,29 @@
     ]
   };
 
+  function recolorTrainer(grid, pairs) {
+    return grid.map(row => {
+      let out = row;
+      for (const [from,to] of pairs) out = out.replaceAll(from,to);
+      return out;
+    });
+  }
+
   function trainerLook(tr) {
-    if (tr.id === 't_azu_boss') return TRAINER_LOOKS.ondine;
-    if (tr.id && tr.id.startsWith('t_azu_')) return TRAINER_LOOKS.arena;
-    if (tr.id === 't_cot_1') return TRAINER_LOOKS.swimmer;
-    if (tr.id === 't_mrs_1') return TRAINER_LOOKS.botanist;
-    if (tr.id === 't_dst_1') return TRAINER_LOOKS.hunter;
-    if (tr.id === 't_vlc_1') return TRAINER_LOOKS.scout;
-    if (tr.id === 't_glc_1') return TRAINER_LOOKS.hiker;
-    if (tr.id === 't_mnt_1') return TRAINER_LOOKS.hiker;
-    if (tr.id === 't_for_1') return TRAINER_LOOKS.hunter;
-    if (tr.id === 't_r1_1') return TRAINER_LOOKS.camper;
-    if (tr.id === 't_arg_1') return TRAINER_LOOKS.scout;
+    const id = tr.id;
+    if (id === 't_azu_boss') return TRAINER_LOOKS.ondine;
+    if (id === 't_azu_1') return TRAINER_LOOKS.arena;
+    if (id === 't_azu_2') return recolorTrainer(TRAINER_LOOKS.arena,[['R','O'],['C','L']]);
+    if (id === 't_azu_3') return recolorTrainer(TRAINER_LOOKS.arena,[['R','G'],['C','B']]);
+    if (id === 't_cot_1') return TRAINER_LOOKS.swimmer;
+    if (id === 't_mrs_1') return TRAINER_LOOKS.botanist;
+    if (id === 't_dst_1') return recolorTrainer(TRAINER_LOOKS.hunter,[['D','B'],['O','R']]);
+    if (id === 't_vlc_1') return recolorTrainer(TRAINER_LOOKS.scout,[['O','R'],['B','O']]);
+    if (id === 't_glc_1') return recolorTrainer(TRAINER_LOOKS.hiker,[['G','B'],['O','R']]);
+    if (id === 't_mnt_1') return TRAINER_LOOKS.hiker;
+    if (id === 't_for_1') return TRAINER_LOOKS.hunter;
+    if (id === 't_r1_1') return TRAINER_LOOKS.camper;
+    if (id === 't_arg_1') return TRAINER_LOOKS.scout;
     return TRAINER_LOOKS.camper;
   }
 
