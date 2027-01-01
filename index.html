@@ -1359,6 +1359,7 @@
           <b>${escapeSaveText(name)}</b><br>
           <small>${new Date(saves[name].savedAt || Date.now()).toLocaleString('fr-FR')}</small><br>
           <button data-loadsave="${i}">CHARGER</button>
+          <button data-overwritesave="${i}">ÉCRASER</button>
           <button data-downloadsave="${i}">EXPORTER</button>
           <button data-deletesave="${i}">SUPPRIMER</button>
         </div>`).join('') : '<p>Aucune sauvegarde nommée.</p>'}
@@ -1386,6 +1387,23 @@
     menuOverlay.querySelectorAll('[data-loadsave]').forEach(btn => btn.onclick = () => {
       const name = names[Number(btn.dataset.loadsave)];
       applySaveData(saves[name]); closeMenu(); showDialog(['Partie chargée :', name]); beep(780, .1);
+    });
+    menuOverlay.querySelectorAll('[data-overwritesave]').forEach(btn => btn.onclick = () => {
+      const name = names[Number(btn.dataset.overwritesave)];
+      if (!name) return;
+      if (!window.confirm('Écraser la sauvegarde « ' + name + ' » avec la partie actuelle ?')) return;
+      try {
+        const data = getSaveData();
+        const all = readNamedSaves();
+        all[name] = data;
+        localStorage.setItem(NAMED_SAVES_KEY, JSON.stringify(all));
+        localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify(data));
+        showDialog(['Sauvegarde écrasée :', name]);
+        beep(780, .12);
+        openSaveMenu();
+      } catch (_) {
+        showDialog(['Espace de sauvegarde', 'insuffisant sur cet appareil.']);
+      }
     });
     menuOverlay.querySelectorAll('[data-downloadsave]').forEach(btn => btn.onclick = () => {
       const name = names[Number(btn.dataset.downloadsave)];
