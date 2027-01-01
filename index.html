@@ -1025,6 +1025,12 @@
     glacier: [
       { id:'t_glc_1', name:'Alpiniste Maë', x:15, y:9, homeX:15, homeY:9, dir:'left', range:1, sight:5, reward:1250, defeated:false, moveTimer:0,
         team:[makeMonster('crystalin',25),makeMonster('vol tigre'.replace(' ',''),26)] }
+    ],
+    azuria_arena: [
+      {id:'t_azu_1',name:'Apprentie Lina',x:7,y:11,homeX:7,homeY:11,dir:'down',range:0,sight:0,reward:900,defeated:false,moveTimer:0,team:[makeMonster('ptitard',14),makeMonster('tentacool',15)]},
+      {id:'t_azu_2',name:'Dresseur Milo',x:14,y:11,homeX:14,homeY:11,dir:'down',range:0,sight:0,reward:1100,defeated:false,moveTimer:0,team:[makeMonster('magnemix',16),makeMonster('psykok',17)]},
+      {id:'t_azu_3',name:'Championne adjointe Nora',x:21,y:11,homeX:21,homeY:11,dir:'down',range:0,sight:0,reward:1400,defeated:false,moveTimer:0,team:[makeMonster('otaria',18),makeMonster('tentacool',19)]},
+      {id:'t_azu_boss',name:'Championne Ondine',x:26,y:11,homeX:26,homeY:11,dir:'down',range:0,sight:0,reward:2500,defeated:false,moveTimer:0,team:[makeMonster('ptitard',20),makeMonster('otaria',21),makeMonster('psykok',22)]}
     ]
   };
   let activeTrainer = null;
@@ -1274,6 +1280,26 @@
     zone.map=expanded;
   }
   for(const group of Object.values(TRAINERS)) for(const t of group) {t.x+=MAP_OX;t.y+=MAP_OY;t.homeX+=MAP_OX;t.homeY+=MAP_OY;}
+  // Arène d'Azuria : entrée sur la Côte Azuria et salle intérieure.
+  ZONES.cote.map[13][15] = 18;
+  ZONES.azuria_arena = {
+    name: 'Arène d’Azuria', lvlRange: [14, 20],
+    pool: ['psykok','tentacool','magnemix'],
+    exits: {},
+    map: Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>
+      (x===0||y===0||x===WORLD_W-1||y===WORLD_H-1) ? 4 : 3))
+  };
+  // Entrée, couloir central et alcôves des challengers.
+  for (let x=2;x<28;x++) ZONES.azuria_arena.map[14][x]=3;
+  for (let x=4;x<27;x++) { ZONES.azuria_arena.map[10][x]=4; ZONES.azuria_arena.map[11][x]=4; }
+  for (let x=4;x<28;x++) ZONES.azuria_arena.map[12][x]=3;
+  ZONES.azuria_arena.map[13][2]=3;
+  ZONES.azuria_arena.map[14][2]=19;
+  ZONES.azuria_arena.map[13][2]=3;
+  ZONES.azuria_arena.map[12][2]=3;
+  ZONES.azuria_arena.map[12][7]=3; ZONES.azuria_arena.map[12][14]=3;
+  ZONES.azuria_arena.map[12][21]=3; ZONES.azuria_arena.map[12][26]=3;
+
   ZONES.argenta.map[12][7]=16;
   ZONES.argenta.map[12][10]=17;
 
@@ -1668,6 +1694,20 @@
       healCenter();
       return;
     }
+    if (state.zone === 'cote' && tile === 18) {
+      state.zone = 'azuria_arena';
+      state.player = {...state.player,x:2,y:13,dir:'up'};
+      state.follower = {x:2,y:14,dir:'up'};
+      showDialog(['ARÈNE D’AZURIA','Bats les trois dresseurs pour atteindre la Championne Ondine !']);
+      return;
+    }
+    if (state.zone === 'azuria_arena' && tile === 19) {
+      state.zone = 'cote';
+      state.player = {...state.player,x:15,y:14,dir:'down'};
+      state.follower = {x:15,y:13,dir:'down'};
+      showDialog(['Tu quittes l’Arène d’Azuria.']);
+      return;
+    }
     if (tile === 2) {
       triggerGrassRustle(nx, ny);
     }
@@ -1707,12 +1747,18 @@
         else if (state.zone === 'foret') showDialog(['FORÊT DE JADE', 'Nord: Argenta | Est: Côte']);
         else if (state.zone === 'mont') showDialog(['MONT SÉLÉNITE', 'Ouest: Route 1 | Sud: Côte']);
         else if (state.zone === 'cote') showDialog(['CÔTE AZURIA', 'Ouest: Forêt | Nord: Mont | Est: Marais']);
+        else if (state.zone === 'azuria_arena') showDialog(['ARÈNE D’AZURIA','Trois dresseurs puis la Championne Ondine !']);
         else if (state.zone === 'marais') showDialog(['MARAIS BRUMEUX', 'Ouest: Côte | Sud: Désert']);
         else if (state.zone === 'desert') showDialog(['DÉSERT SOLAIRE', 'Nord: Marais | Est: Volcan']);
         else if (state.zone === 'volcan') showDialog(['ÎLES VOLCANIQUES', 'Ouest: Désert | Nord: Glacier']);
         else showDialog(['GLACIER BORÉAL', 'Sud: Volcan | Ouest: Mont']);
       } else if (getTrainerAt(tx, ty)) {
         const tr = getTrainerAt(tx, ty);
+        if (state.zone === 'azuria_arena' && tr.id === 't_azu_boss' &&
+            !['t_azu_1','t_azu_2','t_azu_3'].every(id => getZoneTrainers().find(t=>t.id===id)?.defeated)) {
+          showDialog(['Ondine : Reviens après avoir vaincu','les trois dresseurs de mon arène !']);
+          return;
+        }
         if (tr.defeated) {
           showDialog([`${tr.name} : Bien joué, tu m'as battu !`]);
         } else {
@@ -2198,6 +2244,8 @@
         else if (t === 10) { drawTileCheckered(x, y); ctx.fillStyle = P.K; ctx.fillRect(x+1,y+2,14,12); ctx.fillStyle = P.B; ctx.fillRect(x+2,y+3,12,5); ctx.fillStyle = P.R; ctx.fillRect(x+2,y+8,12,5); ctx.fillStyle = P.W; ctx.font='bold 7px monospace'; ctx.fillText('SHOP',x+2,y+12); }
         else if(t===16){drawTileCheckered(x,y);ctx.fillStyle=P.K;ctx.fillRect(x+1,y+2,14,12);ctx.fillStyle='#e65b65';ctx.fillRect(x+2,y+3,12,5);ctx.fillStyle=P.W;ctx.fillRect(x+3,y+8,10,5);ctx.fillStyle=P.K;ctx.font='bold 6px monospace';ctx.fillText('CENTRE',x+2,y+12);}
         else if(t===17){drawTileCheckered(x,y);ctx.fillStyle=P.K;ctx.fillRect(x+1,y+2,14,12);ctx.fillStyle=P.B;ctx.fillRect(x+2,y+3,12,5);ctx.fillStyle=P.R;ctx.fillRect(x+2,y+8,12,5);ctx.fillStyle=P.W;ctx.font='bold 7px monospace';ctx.fillText('SHOP',x+2,y+12);}
+        else if(t===18){drawTileCheckered(x,y);ctx.fillStyle='#174e88';ctx.fillRect(x+1,y+1,14,14);ctx.fillStyle='#65d9ff';ctx.fillRect(x+3,y+3,10,10);ctx.fillStyle=P.W;ctx.font='bold 6px monospace';ctx.fillText('ARENE',x+2,y+9);}
+        else if(t===19){drawTileCheckered(x,y);ctx.fillStyle='#174e88';ctx.fillRect(x+2,y+1,12,14);ctx.fillStyle='#65d9ff';ctx.fillRect(x+4,y+3,8,11);}
         else if (t >= 11 && t <= 15) drawBiomeTile(x, y, t);
       }
     }
