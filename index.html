@@ -1305,7 +1305,7 @@
 
   function getSaveData() {
     return {
-      version: 1, savedAt: new Date().toISOString(),
+      version: 2, savedAt: new Date().toISOString(),
       zone: state.zone, player: state.player, follower: state.follower,
       balls: state.balls, superBalls: state.superBalls, money: state.money,
       team: state.team, pc: state.pc, caughtSpecies: state.caughtSpecies,
@@ -1426,11 +1426,13 @@
       if (d.zone && ZONES[d.zone]) state.zone = d.zone;
       if (d.player && Number.isFinite(d.player.x) && Number.isFinite(d.player.y) &&
           ['up','down','left','right'].includes(d.player.dir)) {
-        state.player = { ...state.player, ...d.player };
+        const offset = (d.version || 1) < 2 ? {x:5,y:4} : {x:0,y:0};
+        state.player = { ...state.player, ...d.player, x:d.player.x+offset.x, y:d.player.y+offset.y };
       }
       if (d.follower && Number.isFinite(d.follower.x) && Number.isFinite(d.follower.y) &&
           ['up','down','left','right'].includes(d.follower.dir)) {
-        state.follower = { ...state.follower, ...d.follower };
+        const offset = (d.version || 1) < 2 ? {x:5,y:4} : {x:0,y:0};
+        state.follower = { ...state.follower, ...d.follower, x:d.follower.x+offset.x, y:d.follower.y+offset.y };
       }
       if (typeof d.balls === 'number') state.balls = d.balls;
       if (typeof d.superBalls === 'number') state.superBalls = d.superBalls;
@@ -2103,8 +2105,8 @@
     }
   }
 
-  function drawArenaBuilding() {
-    const x = 6 * TILE, y = 0, w = 10 * TILE, h = 4 * TILE;
+  function drawArenaBuilding(camX=0,camY=0) {
+    const x = (6-camX)*TILE, y = -camY*TILE, w = 10 * TILE, h = 4 * TILE;
     ctx.fillStyle = P.K;
     ctx.fillRect(x, y, w, h);
     ctx.fillStyle = P.W;
@@ -2176,7 +2178,7 @@
       }
     }
 
-    if (state.zone === 'argenta') drawArenaBuilding();
+    if (state.zone === 'argenta') drawArenaBuilding(camX,camY);
     for (const tr of getZoneTrainers()) {
       const flip = tr.dir === 'right';
       drawPixelSprite(SPR_NPC,(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
