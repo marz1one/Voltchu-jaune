@@ -1500,6 +1500,7 @@
   ZONES.astral={name:'Plateau Astral',lvlRange:[38,45],pool:['psykok','nocty','crystalin','dracofeu','voltigre','fantominus','astralor','spectrux','cristacier'],exits:{left:{to:'archipel',x:28,y:13},right:{to:'monts',x:1,y:13}},map:makeBiomeMap(15,[{x:2,y:2,w:5,h:4,tile:15},{x:22,y:2,w:5,h:4,tile:15},{x:2,y:18,w:5,h:4,tile:15},{x:22,y:18,w:5,h:4,tile:15},{x:9,y:4,w:4,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
   ZONES.monts={name:'Monts Foudroyants',lvlRange:[48,56],pool:['voltigre','orageon','dracofeu','cristacier','rocroc','astralor','voltalys','flambec'],exits:{left:{to:'astral',x:28,y:13},right:{to:'gouffre',x:1,y:13}},map:makeBiomeMap(13,[{x:3,y:3,w:5,h:4,tile:15},{x:22,y:3,w:5,h:4,tile:15},{x:4,y:18,w:5,h:4,tile:2},{x:21,y:18,w:5,h:4,tile:2}],[[1,11,28,3,3],[1,4,28,3,3],[1,18,28,3,3],[7,1,3,24],[22,1,3,24]],{left:13,right:13})};
   ZONES.gouffre={name:'Gouffre Obscur',lvlRange:[54,62],pool:['nocty','spectrux','brumelin','fantominus','astralor','dracorn','cristacier'],exits:{left:{to:'monts',x:28,y:13}},map:makeBiomeMap(15,[{x:2,y:2,w:5,h:4,tile:15},{x:22,y:2,w:5,h:4,tile:15},{x:2,y:18,w:5,h:4,tile:15},{x:22,y:18,w:5,h:4,tile:15},{x:12,y:5,w:5,h:4,tile:2}],[[1,11,28,3,3],[1,4,28,3,3],[1,18,28,3,3],[7,1,3,24],[22,1,3,24]],{left:13})};
+  ZONES.monts.map[12][23]=18; ZONES.gouffre.map[12][23]=18;
   ZONES.cote.exits.right = { to:'marais', x:1, y:9 };
   ZONES.cote.map[9][19] = 0;
   ZONES.mont.exits.right = { to:'glacier', x:1, y:9 };
@@ -2494,6 +2495,8 @@
         state.dialog=[seller+' : Bienvenue !','Tu trouveras ici tout le nécessaire.','Regarde mes articles !'];state.mode='dialog';state._pendingShopOpen=true;
       } else if(tile===17 && REGIONAL_SHOPS[state.zone]){
         state._shopReturn=state.zone;state.zone='shop_'+state.zone;state.player.x=15;state.player.y=16;state.player.dir='up';state.follower={x:15,y:17,dir:'up'};showDialog(['Bienvenue au Pokéshop !','Parle au vendeur derrière le comptoir pour acheter.']);
+      } else if(tile===18 && state.zone==='monts'){state.zone='monts_arena';state.player.x=3;state.player.y=14;state.follower={x:3,y:15,dir:'up'};showDialog(['ARÈNE DES MONTS FOUDROYANTS','Cinq dresseurs puis le Champion Kaïzen !']);
+      } else if(tile===18 && state.zone==='gouffre'){state.zone='gouffre_arena';state.player.x=3;state.player.y=14;state.follower={x:3,y:15,dir:'up'};showDialog(['ARÈNE DU GOUFFRE OBSCUR','Cinq dresseurs puis la Championne Nécra !']);
       } else if (tile === 7) {
         if (state.zone === 'argenta') showDialog(['ARGENTA : Arène ARN.', 'Est: Route 1 | Sud: Forêt']);
         else if (state.zone === 'route1') showDialog(['ROUTE 1', 'Ouest: Argenta | Est: Mont']);
