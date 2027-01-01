@@ -2283,6 +2283,17 @@
     if (ny >= ROWS) { tryTransition('down'); return; }
 
     const tile = getMap()[ny][nx];
+    // Les seuils des Pokéshops sont franchissables : déclencher l'entrée
+    // au moment où le joueur marche dessus, sinon il dépasse la porte
+    // et ne peut plus l'interagir puisqu'elle se retrouve derrière lui.
+    if (tile === 17 && REGIONAL_SHOPS[state.zone]) {
+      state._shopReturn = state.zone;
+      state.zone = 'shop_' + state.zone;
+      state.player.x = 15; state.player.y = 16; state.player.dir = 'up';
+      state.follower = {x:15,y:17,dir:'up'};
+      showDialog(['Bienvenue au Pokéshop !','Parle au vendeur derrière le comptoir pour acheter.']);
+      return;
+    }
     if (state.zone === 'secret_cave' && sylvarionRoam.visible && nx === sylvarionRoam.x && ny === sylvarionRoam.y) {
       state.player.dir = dir;
       startWildBattle();
