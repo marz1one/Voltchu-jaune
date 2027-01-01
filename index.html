@@ -1590,8 +1590,9 @@
   function resetGame() {
     try { localStorage.removeItem('voltchu_gbc_save_v4'); } catch (_) {}
     state.zone = 'argenta';
-    state.player = { x: 8, y: 8, dir: 'right', steps: 0 };
-    state.follower = { x: 9, y: 8, dir: 'left' };
+    // Point de départ dégagé : l'ancien (8,8) était à l'intérieur de la zone occupée par les maisons.
+    state.player = { x: 17, y: 9, dir: 'down', steps: 0 };
+    state.follower = { x: 16, y: 9, dir: 'left' };
     state.balls = 10;
     state.superBalls = 3;
     state.money = 500;
