@@ -3072,18 +3072,33 @@
     menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
   }
 
-  function openBagMenu() {
-    if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
+  function useBagPotion(index) {
+    const mon=state.team[index];
+    if(!mon){beep(180,0.08);return;}
+    if(state.potions<=0){showDialog(['Tu n’as plus de potions !']);return;}
+    if(mon.hp<=0){showDialog(['Impossible de soigner un Pokémon K.O.','Utilise un Centre Pokémon pour le ranimer.']);return;}
+    if(mon.hp>=mon.maxHp){showDialog([mon.name+' a déjà tous ses PV !']);return;}
+    state.potions--;
+    const healed=Math.min(50,mon.maxHp-mon.hp);
+    mon.hp+=healed;
+    beep(900,0.12);
+    openBagMenu(true);
+    showDialog([mon.name+' récupère '+healed+' PV !','PV : '+mon.hp+'/'+mon.maxHp]);
+  }
+
+  function openBagMenu(refresh = false) {
+    if (menuOverlay.classList.contains('open') && !refresh) { closeMenu(); return; }
     const items = [
       {symbol:'🔴', name:'PokéBall', desc:'Permet de capturer un Pokémon.', count:state.balls},
       {symbol:'🔵', name:'SuperBall', desc:'Une Ball plus efficace pour capturer.', count:state.superBalls},
-      {symbol:'🧪', name:'Potion', desc:'Restaure les PV d’un Pokémon en combat.', count:state.potions},
+      {symbol:'🟣', name:'Hyper Ball', desc:'Une Ball très efficace pour capturer.', count:state.hyperBalls},
+      {symbol:'🧪', name:'Potion', desc:'Soigne 50 PV à un Pokémon de ton équipe.', count:state.potions},
       {symbol:'🚲', name:'Vélo', desc:state.bikeOwned ? (state.bikeActive ? 'Possédé · Activé' : 'Possédé · Désactivé') : 'Non possédé', count:state.bikeOwned ? 1 : 0}
     ];
     menuOverlay.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <b>MON SAC</b>
-        <button id="closeMenuBtn" style="background:#fff;border:2px solid #182018;padding:2px 6px;font-weight:bold;cursor:pointer;">X</button>
+        <button id="closeMenuBtn" style="background:#fff;border:2px solid #182018;padding:2px 6px;font-weight:bold;cursor:pointer;">FERMER</button>
       </div>
       <div style="padding:7px;border:2px solid #182018;background:#e8f4ff;margin-bottom:8px;"><b>Argent :</b> ${state.money}¥</div>
       ${items.map(item => `
@@ -3091,10 +3106,17 @@
           <div><b>${item.symbol} ${item.name}</b><br><small>${item.desc}</small></div>
           <b>× ${item.count}</b>
         </div>`).join('')}
-      <div style="margin-top:4px;font-size:10px;">Les objets achetés et les Balls disponibles sont affichés ici.</div>
+      <b style="margin:5px 0;">Soigner un Pokémon</b>
+      ${state.team.map((m,i)=>`
+        <div class="menu-row">
+          <div><b>${m.name} N.${m.level}</b><br><small>PV : ${m.hp}/${m.maxHp}</small></div>
+          <button data-use-potion="${i}" ${state.potions<=0||m.hp<=0||m.hp>=m.maxHp?'disabled':''}>SOIGNER</button>
+        </div>`).join('')}
+      <div style="margin-top:4px;font-size:10px;">Une potion restaure jusqu’à 50 PV. Tu peux en utiliser hors combat à tout moment.</div>
     `;
     menuOverlay.classList.add('open');
     menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
+    menuOverlay.querySelectorAll('[data-use-potion]').forEach(btn=>btn.onclick=()=>useBagPotion(Number(btn.dataset.usePotion)));
   }
 
   function openShopMenu(refresh = false) {
