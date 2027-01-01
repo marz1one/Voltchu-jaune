@@ -1738,6 +1738,7 @@
     follower: { x: 14, y: 12, dir: 'left' },
     balls: 10,
     superBalls: 3,
+    hyperBalls: 0,
     potions: 5,
     money: 500,
     bikeOwned: false,
@@ -1895,7 +1896,7 @@
     return {
       version: 2, savedAt: new Date().toISOString(),
       zone: state.zone, player: state.player, follower: state.follower,
-      balls: state.balls, superBalls: state.superBalls, potions: state.potions, money: state.money,
+      balls: state.balls, superBalls: state.superBalls, hyperBalls: state.hyperBalls, potions: state.potions, money: state.money,
       bikeOwned: state.bikeOwned, bikeActive: state.bikeActive,
       team: state.team, pc: state.pc, caughtSpecies: state.caughtSpecies,
       badges: state.badges,
@@ -2044,6 +2045,7 @@
       }
       if (typeof d.balls === 'number') state.balls = d.balls;
       if (typeof d.superBalls === 'number') state.superBalls = d.superBalls;
+      if (typeof d.hyperBalls === 'number') state.hyperBalls = d.hyperBalls;
       if (typeof d.potions === 'number') state.potions = Math.max(0, d.potions);
       if (typeof d.money === 'number') state.money = d.money;
       state.bikeOwned = d.bikeOwned === true;
@@ -2634,7 +2636,7 @@
           return;
         }
         const gain = b.enemy.level * 12;
-        const reward = b.enemy.level * 35;
+        const reward = Math.round(b.enemy.level * 21);
         state.money += reward;
         playerMon.xp += gain;
         let lvlMsg = '';
@@ -2735,7 +2737,7 @@
             if (boss) { boss.x=26; boss.y=9; boss.homeX=26; boss.homeY=9; boss.dir='left'; boss.defeated=false;
               ZONES.desert_arena.map[9][26]=3; ZONES.desert_arena.map[10][26]=3; }
           }
-          const bonus = b.trainer.reward;
+          const bonus = Math.round(b.trainer.reward * 0.6);
           state.money += bonus;
           b.msg = wonEliteBoss
             ? `MAÎTRE ÉON VAINCU ! ARÈNE TERMINÉE ! Reviens dans 30 minutes. +${bonus + reward}¥ +${gain}XP${lvlMsg}`
@@ -2774,6 +2776,7 @@
       return;
     }
     const isSuper = kindIdx === 1;
+    const isHyper = kindIdx === 2;
     if (!isSuper && state.balls <= 0) {
       b.msg = 'Plus de PokéBalls !';
       beep(190, 0.12);
@@ -2784,15 +2787,17 @@
       beep(190, 0.12);
       return;
     }
-    if (isSuper) state.superBalls -= 1;
+    if (isHyper && state.hyperBalls <= 0) { b.msg='Plus d’Hyper Balls !'; beep(190,0.12); return; }
+    if (isHyper) state.hyperBalls -= 1;
+    else if (isSuper) state.superBalls -= 1;
     else state.balls -= 1;
 
     b.subMenu = 'main';
     b.busy = true;
-    const rate = SPECIES[b.enemy.key].catchRate * (isSuper ? 1.65 : 1.0);
+    const rate = SPECIES[b.enemy.key].catchRate * (isHyper ? 2.5 : isSuper ? 1.65 : 1.0);
     const chance = Math.min(0.98, rate * (1.45 - (b.enemy.hp / b.enemy.maxHp) * 0.85));
-    b.msg = `${isSuper ? 'SuperBall' : 'PokéBall'} lancée...`;
-    beep(isSuper ? 860 : 720, 0.08);
+    b.msg = `${isHyper ? 'Hyper Ball' : isSuper ? 'SuperBall' : 'PokéBall'} lancée...`;
+    beep(isHyper ? 1040 : isSuper ? 860 : 720, 0.08);
     setTimeout(() => {
       if (Math.random() < chance) {
         const caught = { ...b.enemy, hp: b.enemy.maxHp };
@@ -3001,6 +3006,10 @@
         <button id="buySuper">250¥</button>
       </div>
       <div class="menu-row">
+        <div><b>Hyper Ball</b> (Stock: ${state.hyperBalls})<br>Capture x2.5</div>
+        <button id="buyHyper">800¥</button>
+      </div>
+      <div class="menu-row">
         <div><b>Potion</b> (Stock : ${state.potions})<br>Restaure des PV en combat</div>
         <button id="buyPotion">60¥</button>
       </div>
@@ -3021,6 +3030,10 @@
     menuOverlay.querySelector('#buySuper').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.money >= 250) { state.money -= 250; state.superBalls += 1; beep(920, 0.08); openShopMenu(true); }
       else beep(180, 0.12);
+    };
+    menuOverlay.querySelector('#buyHyper').onclick = (e) => { e.preventDefault(); e.stopPropagation();
+      if (state.money >= 800) { state.money -= 800; state.hyperBalls += 1; beep(1040,0.1); openShopMenu(true); }
+      else beep(180,0.12);
     };
     menuOverlay.querySelector('#buyHeal').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.money >= 120) { state.money -= 120; state.team.forEach(m => m.hp = m.maxHp); beep(980, 0.12); openShopMenu(true); }
@@ -3674,7 +3687,8 @@
     } else if (b.subMenu === 'balls') {
       const bOpts = [
         `PokéBall (x${state.balls})`,
-        `SuperBall (x${state.superBalls})`
+        `SuperBall (x${state.superBalls})`,
+        `Hyper Ball (x${state.hyperBalls})`
       ];
       bOpts.forEach((opt, i) => {
         const oy = 232 + i * 26;
