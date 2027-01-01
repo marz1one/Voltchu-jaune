@@ -2825,6 +2825,10 @@
         <button id="buySuper">250¥</button>
       </div>
       <div class="menu-row">
+        <div><b>Potion</b> (Stock : ${state.potions})<br>Restaure des PV en combat</div>
+        <button id="buyPotion">60¥</button>
+      </div>
+<div class="menu-row">
         <div><b>Soin Équipe</b><br>PV au max</div>
         <button id="buyHeal">120¥</button>
       </div>
@@ -2845,6 +2849,10 @@
     };
     menuOverlay.querySelector('#buyHeal').onclick = () => {
       if (state.money >= 120) { state.money -= 120; state.team.forEach(m => m.hp = m.maxHp); beep(980, 0.12); openShopMenu(); }
+      else beep(180, 0.12);
+    };
+    menuOverlay.querySelector('#buyPotion').onclick = () => {
+      if (state.money >= 60) { state.money -= 60; state.potions += 1; beep(900, 0.1); openShopMenu(); }
       else beep(180, 0.12);
     };
     menuOverlay.querySelector('#buyBike').onclick = () => {
