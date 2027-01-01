@@ -1817,6 +1817,7 @@
     superBalls: 3,
     hyperBalls: 0,
     potions: 5,
+    revives: 0,
     money: 500,
     bikeOwned: false,
     bikeActive: false,
@@ -1973,7 +1974,7 @@
     return {
       version: 2, savedAt: new Date().toISOString(),
       zone: state.zone, player: state.player, follower: state.follower,
-      balls: state.balls, superBalls: state.superBalls, hyperBalls: state.hyperBalls, potions: state.potions, money: state.money,
+      balls: state.balls, superBalls: state.superBalls, hyperBalls: state.hyperBalls, potions: state.potions, revives: state.revives, money: state.money,
       bikeOwned: state.bikeOwned, bikeActive: state.bikeActive,
       team: state.team, pc: state.pc, caughtSpecies: state.caughtSpecies,
       badges: state.badges,
@@ -2124,6 +2125,7 @@
       if (typeof d.superBalls === 'number') state.superBalls = d.superBalls;
       if (typeof d.hyperBalls === 'number') state.hyperBalls = d.hyperBalls;
       if (typeof d.potions === 'number') state.potions = Math.max(0, d.potions);
+      if (typeof d.revives === 'number') state.revives = Math.max(0, d.revives);
       if (typeof d.money === 'number') state.money = d.money;
       state.bikeOwned = d.bikeOwned === true;
       state.bikeActive = state.bikeOwned && d.bikeActive === true;
@@ -2578,7 +2580,7 @@
 
   function interact() {
     if(menuOverlay.classList.contains('open') && bagHealSelection){
-      if(state.team.length){useBagPotion(bagHealCursor);}
+      if(state.team.length){if(state.team[bagHealCursor]?.hp<=0)useBagRevive(bagHealCursor);else useBagPotion(bagHealCursor);}
       return;
     }
     if (state.mode === 'dialog') {
@@ -3093,6 +3095,18 @@
     showDialog([mon.name+' récupère '+healed+' PV !','PV : '+mon.hp+'/'+mon.maxHp]);
   }
 
+  function useBagRevive(index) {
+    const mon=state.team[index];
+    if(!mon){beep(180,0.08);return;}
+    if(state.revives<=0){showDialog(['Tu n’as plus de Rappels !']);return;}
+    if(mon.hp>0){showDialog([mon.name+' n’est pas K.O.','Le Rappel ne peut être utilisé que sur un Pokémon K.O.']);return;}
+    state.revives--;
+    mon.hp=Math.max(1,Math.floor(mon.maxHp/2));
+    beep(1040,0.16);
+    openBagMenu(true);
+    showDialog([mon.name+' revient à la vie !','Il récupère '+mon.hp+' PV.']);
+  }
+
   function openBagMenu(refresh = false) {
     if (menuOverlay.classList.contains('open') && !refresh) { closeMenu(); return; }
     const items = [
@@ -3100,6 +3114,7 @@
       {symbol:'🔵', name:'SuperBall', desc:'Une Ball plus efficace pour capturer.', count:state.superBalls},
       {symbol:'🟣', name:'Hyper Ball', desc:'Une Ball très efficace pour capturer.', count:state.hyperBalls},
       {symbol:'🧪', name:'Potion', desc:'Soigne 50 PV à un Pokémon de ton équipe.', count:state.potions},
+      {symbol:'✨', name:'Rappel', desc:'Réanime un Pokémon K.O. avec la moitié de ses PV.', count:state.revives},
       {symbol:'🚲', name:'Vélo', desc:state.bikeOwned ? (state.bikeActive ? 'Possédé · Activé' : 'Possédé · Désactivé') : 'Non possédé', count:state.bikeOwned ? 1 : 0}
     ];
     menuOverlay.innerHTML = `
@@ -3117,12 +3132,16 @@
       ${state.team.map((m,i)=>`
         <div class="menu-row">
           <div><b>${m.name} N.${m.level}</b><br><small>PV : ${m.hp}/${m.maxHp}</small></div>
-          <button data-use-potion="${i}" ${state.potions<=0||m.hp<=0||m.hp>=m.maxHp?'disabled':''}>SOIGNER</button>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;"><button data-use-potion="${i}" ${state.potions<=0||m.hp<=0||m.hp>=m.maxHp?'disabled':''}>POTION</button><button data-use-revive="${i}" ${state.revives<=0||m.hp>0?'disabled':''}>RAPPEL</button></div>
         </div>`).join('')}
       <div id="bagHealHint" style="margin-top:4px;font-size:10px;">Flèches ▲ ▼ : choisir le Pokémon · A : soigner · B : fermer</div>
     `;
     menuOverlay.classList.add('open');
     menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
+    menuOverlay.querySelectorAll('[data-use-revive]').forEach(btn=>{
+      btn.type='button';
+      btn.onclick=(e)=>{e.preventDefault();e.stopPropagation();useBagRevive(Number(btn.dataset.useRevive));};
+    });
     menuOverlay.querySelectorAll('[data-use-potion]').forEach(btn=>{
       btn.type='button';
       btn.onclick=(e)=>{e.preventDefault();e.stopPropagation();useBagPotion(Number(btn.dataset.usePotion));};
@@ -3167,6 +3186,10 @@
         <button id="buyPotion">60¥</button>
       </div>
 <div class="menu-row">
+        <div><b>Rappel</b> (Stock : ${state.revives})<br>Réanime un Pokémon K.O. avec 50 % de ses PV</div>
+        <button id="buyRevive">300¥</button>
+      </div>
+<div class="menu-row">
         <div><b>Soin Équipe</b><br>PV au max</div>
         <button id="buyHeal">120¥</button>
       </div>
@@ -3186,6 +3209,10 @@
     };
     menuOverlay.querySelector('#buyHyper').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.money >= 800) { state.money -= 800; state.hyperBalls += 1; beep(1040,0.1); openShopMenu(true); }
+      else beep(180,0.12);
+    };
+    menuOverlay.querySelector('#buyRevive').onclick = (e) => { e.preventDefault(); e.stopPropagation();
+      if (state.money >= 300) { state.money -= 300; state.revives += 1; beep(1040,0.1); openShopMenu(true); }
       else beep(180,0.12);
     };
     menuOverlay.querySelector('#buyHeal').onclick = (e) => { e.preventDefault(); e.stopPropagation();
