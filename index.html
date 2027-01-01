@@ -1256,6 +1256,11 @@
   const WORLD_W=30, WORLD_H=26, MAP_OX=5, MAP_OY=4;
   for (const [key,zone] of Object.entries(ZONES)) {
     const old=zone.map;
+    // Les régions historiques sont en 20x18 et doivent être agrandies.
+    // Les biomes récents sont déjà en 30x26 : ne surtout pas les décaler
+    // une seconde fois (cela provoquait une erreur au démarrage).
+    const alreadyWorldSized = old.length === WORLD_H && old.every(row => row.length === WORLD_W);
+    if (alreadyWorldSized) continue;
     const expanded=Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>(x===0||y===0||x===WORLD_W-1||y===WORLD_H-1)?9:0));
     for(let y=0;y<old.length;y++) for(let x=0;x<old[y].length;x++) expanded[y+MAP_OY][x+MAP_OX]=old[y][x];
     for(let y=1;y<WORLD_H-1;y++) for(let x=1;x<WORLD_W-1;x++) if(x<MAP_OX||x>=MAP_OX+20||y<MAP_OY||y>=MAP_OY+18) {
