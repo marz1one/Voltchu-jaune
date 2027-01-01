@@ -2726,6 +2726,21 @@
 
   function drawTileBiomeFloor(x,y) { ctx.fillStyle='#344b3e';ctx.fillRect(x,y,TILE,TILE);ctx.fillStyle='#526c50';ctx.fillRect(x+2,y+3,4,2);ctx.fillRect(x+10,y+11,4,2);ctx.fillStyle='#26382e';ctx.fillRect(x+6,y+7,3,2); }
 
+  function drawSecretCaveEntrance(camX=0,camY=0) {
+    const x=(23-camX)*TILE, y=(18-camY)*TILE;
+    // Rochers moussus formant une arche autour d'une ouverture sombre.
+    ctx.fillStyle='#263b32'; ctx.fillRect(x+2,y+5,46,26);
+    ctx.fillStyle='#536b4b'; ctx.fillRect(x+5,y+2,38,12);
+    ctx.fillStyle='#78905a'; ctx.fillRect(x+9,y+1,8,5); ctx.fillRect(x+30,y+3,10,5);
+    ctx.fillStyle='#344d3a'; ctx.fillRect(x+5,y+12,9,18); ctx.fillRect(x+36,y+12,9,18);
+    ctx.fillStyle='#111c25'; ctx.fillRect(x+14,y+13,22,18);
+    ctx.fillStyle='#172c3b'; ctx.fillRect(x+17,y+17,16,14);
+    ctx.fillStyle='#4b9b9b'; ctx.fillRect(x+19,y+23,12,2);
+    ctx.fillStyle='#8de4c8'; ctx.fillRect(x+22,y+26,6,2);
+    ctx.fillStyle='#6b8052'; ctx.fillRect(x+1,y+25,10,5); ctx.fillRect(x+39,y+25,9,5);
+    ctx.fillStyle='#e3f2d5'; ctx.font='bold 6px monospace'; ctx.fillText('GROTTE',x+10,y+10);
+  }
+
   function drawExplore() {
     const map = getMap();
     const camX=Math.max(0,Math.min(COLS-20,state.player.x-10));
@@ -2753,6 +2768,7 @@
       }
     }
 
+    if (state.zone === 'marais') drawSecretCaveEntrance(camX,camY);
     if (state.zone === 'argenta') {
       drawArenaBuilding(camX,camY);
       drawArgentaHouse(camX,camY,5,8,'center');
