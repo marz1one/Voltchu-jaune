@@ -2810,18 +2810,57 @@
     }
   }
 
+  function drawBattlePlatform(cx, cy, rx, ry, bright) {
+    ctx.save();
+    ctx.fillStyle = '#d9e8c8';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 5, rx + 5, ry + 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#9fc978';
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = bright;
+    ctx.beginPath(); ctx.ellipse(cx, cy - 3, rx - 8, Math.max(3, ry - 5), 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#5f9650'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBattleMonster(sprite, x, y, scale, flipX, glow, phase) {
+    const bob = Math.sin(Date.now() / 360 + phase) * 2;
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.ellipse(x + 36, y + 34 + bob, 43, 35, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = 10;
+    drawPixelSprite(sprite, x, y + bob, scale, flipX);
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x + 18, y + 5 + bob, 5, 3);
+    ctx.restore();
+  }
+
   function drawBattle() {
     const b = state.battle;
     const p = getActiveMonster();
-    ctx.fillStyle = P.W;
+    ctx.fillStyle = '#e9f4dc';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#d8edc5';
+    ctx.fillRect(0, 0, canvas.width, 184);
+    ctx.fillStyle = '#c4e3ad';
+    ctx.beginPath(); ctx.ellipse(160, 112, 190, 65, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b2d995';
+    ctx.fillRect(0, 170, canvas.width, 14);
 
-    ctx.fillStyle = P.L;
-    ctx.beginPath(); ctx.ellipse(238, 92, 52, 14, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(76, 174, 56, 14, 0, 0, Math.PI * 2); ctx.fill();
+    drawBattlePlatform(238, 96, 58, 15, '#c5f58a');
+    drawBattlePlatform(76, 176, 62, 16, '#b8ee7c');
 
-    drawPixelSprite(SPR_MONSTERS[b.enemy.key] || SPR_MONSTERS[b.enemy.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu, 206, 26, 4);
-    drawPixelSprite(SPR_MONSTERS[p.key] || SPR_MONSTERS[p.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu, 44, 108, 4, true);
+    const enemySprite = SPR_MONSTERS[b.enemy.key] || SPR_MONSTERS[b.enemy.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu;
+    const playerSprite = SPR_MONSTERS[p.key] || SPR_MONSTERS[p.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu;
+    drawBattleMonster(enemySprite, 198, 25, 5, false, '#8bc8ff', 0);
+    drawBattleMonster(playerSprite, 36, 104, 5, true, '#b8ed72', 1.4);
 
     ctx.fillStyle = P.K;
     ctx.font = 'bold 12px monospace';
