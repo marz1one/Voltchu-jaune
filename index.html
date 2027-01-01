@@ -1753,18 +1753,36 @@
   capitalMap[13][14]=3; capitalMap[13][15]=3; capitalMap[13][16]=3;
   const towerPool = [...new Set(Object.values(ZONES).flatMap(z=>z.pool||[]))].filter(k=>k!=='sylvarion');
   function makeTowerFloor(floor) {
-    const map=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>(x===0||x===COLS-1||y===0||y===ROWS-1)?9:0));
-    // Couloir central, bureaux, salons et petites salles latérales.
-    for(let y=2;y<ROWS-2;y++) for(let x=2;x<COLS-2;x++) {
-      if(x===14||x===15||y===12||y===13) map[y][x]=3;
+    // Labyrinthe différent à chaque étage, généré de façon déterministe.
+    // Les couloirs sont reliés par un parcours profondeur (DFS) sur une grille.
+    const map=Array.from({length:ROWS},(_,y)=>Array.from({length:COLS},(_,x)=>
+      (x===0||x===COLS-1||y===0||y===ROWS-1)?9:9));
+    let seed=(0x9e3779b9 ^ (floor*0x45d9f3b))>>>0;
+    const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    const carve=(x,y)=>{if(x>0&&x<COLS-1&&y>0&&y<ROWS-1)map[y][x]=3;};
+    const cells=[];
+    for(let y=3;y<=21;y+=2) for(let x=3;x<=25;x+=2) cells.push([x,y]);
+    const visited=new Set();
+    const key=(x,y)=>x+','+y;
+    const stack=[[15,3]];
+    carve(15,3); visited.add(key(15,3));
+    while(stack.length){
+      const [x,y]=stack[stack.length-1];
+      const choices=[[x+2,y],[x-2,y],[x,y+2],[x,y-2]]
+        .filter(([nx,ny])=>nx>=3&&nx<=25&&ny>=3&&ny<=21&&!visited.has(key(nx,ny)));
+      if(!choices.length){stack.pop();continue;}
+      const [nx,ny]=choices[Math.floor(rand()*choices.length)];
+      carve((x+nx)/2,(y+ny)/2); carve(nx,ny);
+      visited.add(key(nx,ny)); stack.push([nx,ny]);
     }
-    for(const [x,y,t] of [[5,5,23],[7,5,24],[22,5,25],[24,5,26],[5,17,25],[7,17,26],[22,17,23],[24,17,24],[10,8,24],[19,8,23],[10,18,26],[19,18,25]]) map[y][x]=t;
-    // Escalier nord pour monter, escalier sud pour descendre.
+    // Accès aux deux cages d'escalier et à la case d'arrivée après changement d'étage.
+    carve(15,4); carve(15,20); carve(15,21);
+    // Chaque escalier reste accessible : haut = étage suivant, bas = étage précédent.
     map[4][15]=floor<15?18:3;
     map[21][15]=19;
-    // Les portes des petites salles restent ouvertes et le chemin est dégagé.
-    for(let y=5;y<=20;y++) { map[y][14]=3; map[y][15]=3; }
-    map[4][15]=floor<15?18:3; map[21][15]=19;
+    // Mobilier placé uniquement sur des murs : il ne bouche jamais les couloirs.
+    const furniture=[[5,5,23],[7,5,24],[22,5,25],[24,5,26],[5,17,25],[7,17,26],[22,17,23],[24,17,24],[10,8,24],[19,8,23],[10,18,26],[19,18,25]];
+    for(const [x,y,t] of furniture) if(map[y][x]===9) map[y][x]=t;
     return map;
   }
   for(let floor=1;floor<=15;floor++) {
