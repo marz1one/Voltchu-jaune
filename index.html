@@ -1280,7 +1280,8 @@
     zone.map=expanded;
   }
   for(const group of Object.values(TRAINERS)) for(const t of group) {t.x+=MAP_OX;t.y+=MAP_OY;t.homeX+=MAP_OX;t.homeY+=MAP_OY;}
-  // Arène d'Azuria : entrée sur la Côte Azuria et salle intérieure.
+  // Arène d'Azuria : bâtiment imposant avec une seule entrée accessible.
+  for (let y=9;y<=13;y++) for (let x=12;x<=18;x++) ZONES.cote.map[y][x]=4;
   ZONES.cote.map[13][15] = 18;
   ZONES.azuria_arena = {
     name: 'Arène d’Azuria', lvlRange: [14, 20],
@@ -2224,6 +2225,51 @@
     ctx.fillRect(dx + 3, dy + 4, 10, 10);
   }
 
+  // Grande façade pixel-art de l'Arène d'Azuria, dessinée sur plusieurs tuiles.
+  function drawAzuriaArenaBuilding(camX=0,camY=0) {
+    const x=(12-camX)*TILE, y=(9-camY)*TILE, w=7*TILE, h=5*TILE;
+    // Ombre portée et fond de façade.
+    ctx.fillStyle='#17334a'; ctx.fillRect(x+5,y+7,w,h);
+    ctx.fillStyle='#102b43'; ctx.fillRect(x,y+3,w,h-3);
+    // Toit monumental en plusieurs niveaux.
+    ctx.fillStyle='#09243c'; ctx.fillRect(x+8,y,w-16,15);
+    ctx.fillStyle='#174e78'; ctx.fillRect(x+3,y+7,w-6,13);
+    ctx.fillStyle='#287da2'; ctx.fillRect(x+8,y+10,w-16,6);
+    ctx.fillStyle='#65d9ff'; ctx.fillRect(x+15,y+12,w-30,2);
+    // Corniche et piliers.
+    ctx.fillStyle='#071b2d'; ctx.fillRect(x+2,y+18,w-4,5);
+    ctx.fillStyle='#b7efff'; ctx.fillRect(x+5,y+20,w-10,2);
+    ctx.fillStyle='#174e78'; ctx.fillRect(x+5,y+23,9,h-26);
+    ctx.fillRect(x+w-14,y+23,9,h-26);
+    ctx.fillStyle='#65d9ff'; ctx.fillRect(x+7,y+25,3,h-31);
+    ctx.fillRect(x+w-12,y+25,3,h-31);
+    // Grandes fenêtres vitrées.
+    for (const wx of [x+18,x+w-39]) {
+      ctx.fillStyle='#061a2b'; ctx.fillRect(wx,y+27,20,25);
+      ctx.fillStyle='#65d9ff'; ctx.fillRect(wx+3,y+30,14,19);
+      ctx.fillStyle='#c8f7ff'; ctx.fillRect(wx+5,y+32,3,14);
+      ctx.fillStyle='#287da2'; ctx.fillRect(wx+10,y+30,2,19);
+      ctx.fillStyle='#071b2d'; ctx.fillRect(wx+9,y+27,2,25);
+    }
+    // Panneau central et emblème de vague.
+    ctx.fillStyle='#071b2d'; ctx.fillRect(x+35,y+25,42,18);
+    ctx.fillStyle='#d9f7ff'; ctx.fillRect(x+37,y+27,38,14);
+    ctx.fillStyle='#174e78'; ctx.font='bold 8px monospace';
+    ctx.fillText('AZURIA',x+40,y+37);
+    ctx.fillStyle='#65d9ff'; ctx.fillRect(x+52,y+44,9,3);
+    // Porte centrale, laissée ouverte sur la tuile d'entrée.
+    const dx=x+3*TILE, dy=y+4*TILE-13;
+    ctx.fillStyle='#071b2d'; ctx.fillRect(dx-3,dy-3,22,32);
+    ctx.fillStyle='#174e78'; ctx.fillRect(dx,dy,16,29);
+    ctx.fillStyle='#65d9ff'; ctx.fillRect(dx+3,dy+3,10,22);
+    ctx.fillStyle='#d9f7ff'; ctx.fillRect(dx+5,dy+4,2,16);
+    ctx.fillStyle='#071b2d'; ctx.fillRect(dx+11,dy+15,2,2);
+    // Marches d'accès.
+    ctx.fillStyle='#071b2d'; ctx.fillRect(dx-8,y+h-4,32,5);
+    ctx.fillStyle='#65d9ff'; ctx.fillRect(dx-6,y+h-3,28,2);
+    ctx.fillStyle='#174e78'; ctx.fillRect(dx-3,y+h+2,22,3);
+  }
+
   function drawExplore() {
     const map = getMap();
     const camX=Math.max(0,Math.min(COLS-20,state.player.x-10));
@@ -2244,13 +2290,14 @@
         else if (t === 10) { drawTileCheckered(x, y); ctx.fillStyle = P.K; ctx.fillRect(x+1,y+2,14,12); ctx.fillStyle = P.B; ctx.fillRect(x+2,y+3,12,5); ctx.fillStyle = P.R; ctx.fillRect(x+2,y+8,12,5); ctx.fillStyle = P.W; ctx.font='bold 7px monospace'; ctx.fillText('SHOP',x+2,y+12); }
         else if(t===16){drawTileCheckered(x,y);ctx.fillStyle=P.K;ctx.fillRect(x+1,y+2,14,12);ctx.fillStyle='#e65b65';ctx.fillRect(x+2,y+3,12,5);ctx.fillStyle=P.W;ctx.fillRect(x+3,y+8,10,5);ctx.fillStyle=P.K;ctx.font='bold 6px monospace';ctx.fillText('CENTRE',x+2,y+12);}
         else if(t===17){drawTileCheckered(x,y);ctx.fillStyle=P.K;ctx.fillRect(x+1,y+2,14,12);ctx.fillStyle=P.B;ctx.fillRect(x+2,y+3,12,5);ctx.fillStyle=P.R;ctx.fillRect(x+2,y+8,12,5);ctx.fillStyle=P.W;ctx.font='bold 7px monospace';ctx.fillText('SHOP',x+2,y+12);}
-        else if(t===18){drawTileCheckered(x,y);ctx.fillStyle='#174e88';ctx.fillRect(x+1,y+1,14,14);ctx.fillStyle='#65d9ff';ctx.fillRect(x+3,y+3,10,10);ctx.fillStyle=P.W;ctx.font='bold 6px monospace';ctx.fillText('ARENE',x+2,y+9);}
+        else if(t===18){drawTileGround(x,y);}
         else if(t===19){drawTileCheckered(x,y);ctx.fillStyle='#174e88';ctx.fillRect(x+2,y+1,12,14);ctx.fillStyle='#65d9ff';ctx.fillRect(x+4,y+3,8,11);}
         else if (t >= 11 && t <= 15) drawBiomeTile(x, y, t);
       }
     }
 
     if (state.zone === 'argenta') drawArenaBuilding(camX,camY);
+    if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     for (const tr of getZoneTrainers()) {
       const flip = tr.dir === 'right';
       drawPixelSprite(SPR_NPC,(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
