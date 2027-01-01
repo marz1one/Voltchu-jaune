@@ -243,7 +243,7 @@
     <button class="sys-btn" id="btnBadges">BADGES</button>
     <button class="sys-btn" id="btnShop">BOUTIQUE</button>
     <button class="sys-btn" id="btnSave">SAUVEGARDES</button>
-    <button class="sys-btn" id="btnReset">RESET</button>
+    <button class="sys-btn" id="btnMap">CARTE</button>
     <button class="sys-btn" id="btnBikeToggle">VÉLO: NON ACHETÉ</button>
     <button class="sys-btn" id="btnAudio">SON: ON</button>
   </div>
@@ -2570,6 +2570,42 @@
     };
   }
 
+  function openWorldMap() {
+    const current = state.zone;
+    const zones = [
+      ['argenta','Argenta','Ville'],['route1','Route 1','Route'],['mont','Mont Sélénite','Montagne'],['foret','Forêt de Jade','Forêt'],
+      ['cote','Côte d’Azur','Ville'],['marais','Marais Brumeux','Marais'],['desert','Désert Solaire','Désert'],['volcan','Îles Volcaniques','Volcan'],
+      ['glacier','Glacier Boréal','Glacier'],['ruines','Ruines Célestes','Ruines'],['jungle','Jungle Émeraude','Jungle'],['archipel','Archipel Orageux','Îles'],
+      ['astral','Plateau Astral','Plateau'],['azuria_arena','Arène d’Azuria','Arène'],['desert_arena','Arène Solaire','Arène'],['jungle_arena','Arène Émeraude','Arène'],
+      ['astral_arena','Arène Astrale','Arène'],['secret_cave','Grotte des Brumes','Grotte']
+    ];
+    const cards = zones.map(([id,name,type]) => {
+      const here = id === current;
+      const zone = ZONES[id];
+      if (!zone) return '';
+      return `<div style="position:relative;min-height:48px;padding:7px 5px 6px;border:2px solid ${here?'#d69b00':'#526b55'};background:${here?'#fff2a8':'#e5f0d9'};border-radius:5px;text-align:center;box-shadow:0 2px 0 #9aaa8e;">
+        ${here?'<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#e53935;border:2px solid #fff;box-shadow:0 0 0 2px #182018;vertical-align:middle;margin-right:4px;"></span>':''}
+        <b style="font-size:10px;">${name}</b><br><small style="font-size:8px;color:#425342;">${type}</small>
+        ${here?'<div style="font-size:8px;font-weight:bold;color:#a52a20;margin-top:3px;">VOUS ÊTES ICI</div>':''}
+      </div>`;
+    }).join('');
+    menuOverlay.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
+        <b style="font-size:13px;">CARTE DU MONDE</b>
+        <button id="closeMapBtn" style="padding:5px 9px;">FERMER</button>
+      </div>
+      <div style="font-size:9px;margin-bottom:7px;">Carte générale des régions et des arènes. Le point rouge indique votre position actuelle.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start;">${cards}</div>
+      <div style="margin-top:9px;padding:7px;background:#182018;color:#f8fff0;border-radius:4px;font-size:10px;">
+        <span style="color:#ff5555;font-weight:bold;">●</span> Position : <b>${ZONES[current]?.name || current}</b><br>
+        Coordonnées de la zone : X ${state.player.x} / Y ${state.player.y}
+      </div>
+    `;
+    menuOverlay.classList.add('open');
+    menuOverlay.querySelector('#closeMapBtn').addEventListener('click', closeMenu);
+    beep(620,0.07);
+  }
+
   function closeMenu() { menuOverlay.classList.remove('open'); }
 
   function updateBikeButton() {
@@ -3277,7 +3313,7 @@
   document.getElementById('btnBadges').addEventListener('click', openBadgesMenu);
   document.getElementById('btnShop').addEventListener('click', openShopMenu);
   document.getElementById('btnSave').addEventListener('click', openSaveMenu);
-  document.getElementById('btnReset').addEventListener('click', resetGame);
+  document.getElementById('btnMap').addEventListener('click', openWorldMap);
   document.getElementById('btnBikeToggle').addEventListener('click', toggleBike);
   document.getElementById('btnAudio').addEventListener('click', (e) => {
     soundOn = !soundOn; e.target.textContent = `SON: ${soundOn ? 'ON' : 'OFF'}`; if(soundOn)startMusic();else stopMusic();
