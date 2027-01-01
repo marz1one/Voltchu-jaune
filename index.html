@@ -1091,6 +1091,33 @@
     };
   }
 
+  // Les Méga-Évolutions gardent l'identité du monstre et son emplacement
+  // dans l'équipe. Leur sprite est une variante pixel-art plus imposante.
+  const megaSpriteCache = {};
+  function makeMegaSprite(sprite) {
+    const rows = sprite.length, cols = sprite[0].length;
+    const recolor = {Y:'H',O:'R',R:'T',B:'V',C:'U',M:'V',L:'H',D:'U',G:'T',S:'H',W:'H'};
+    const out = Array.from({length:rows+4},()=>Array(cols+4).fill('.'));
+    for(let y=0;y<rows;y++) for(let x=0;x<cols;x++) {
+      const ch=sprite[y][x];
+      out[y+2][x+2]=ch==='K'?'K':(recolor[ch]||ch);
+    }
+    const mid=Math.floor(cols/2)+2;
+    // Cornes, crête et pointes d'énergie caractéristiques de la forme Méga.
+    out[0][mid-1]='K'; out[1][mid-2]='T'; out[1][mid-1]='K'; out[1][mid]='K'; out[1][mid+1]='T';
+    out[2][mid-2]='T'; out[2][mid+1]='T';
+    out[Math.floor(rows/2)+2][0]='T'; out[Math.floor(rows/2)+2][1]='K';
+    out[Math.floor(rows/2)+2][cols+2]='K'; out[Math.floor(rows/2)+2][cols+3]='T';
+    return out.map(row=>row.join(''));
+  }
+  function getMonsterSprite(mon) {
+    const baseKey=String(mon.key||'').replace(/_evo$/,'');
+    const base=SPR_MONSTERS[baseKey]||SPR_MONSTERS.voltchu;
+    if(!mon.mega) return base;
+    if(!megaSpriteCache[baseKey]) megaSpriteCache[baseKey]=makeMegaSprite(base);
+    return megaSpriteCache[baseKey];
+  }
+
 
   // Sylvarion : sprite légendaire 24x24, silhouette humanoïde psychique.
   // Le dessin est volontairement plus grand et détaillé que les monstres ordinaires.
@@ -2157,6 +2184,26 @@
               lvlMsg += ' Évolution refusée.';
             }
           }
+          // Méga-Évolution disponible au niveau 50. On modifie le même objet :
+          // aucun retrait/réajout, donc le Pokémon reste à sa place dans l'équipe.
+          if (playerMon.level >= 50 && !playerMon.mega && !playerMon.megaEvolutionDeclined) {
+            const baseName = String(playerMon.name).replace(/ Alpha$/, '');
+            const acceptMega = window.confirm(`${baseName} a atteint le niveau 50 et peut méga-évoluer !\\n\\nVeux-tu déclencher sa Méga-Évolution ?`);
+            if (acceptMega) {
+              playerMon.mega = true;
+              playerMon.name = baseName + ' Méga';
+              playerMon.maxHp = Math.round(playerMon.maxHp * 1.30);
+              playerMon.atk = Math.round(playerMon.atk * 1.40);
+              playerMon.def = Math.round(playerMon.def * 1.30);
+              playerMon.hp = playerMon.maxHp;
+              playerMon.megaEvolutionDeclined = false;
+              lvlMsg += ' MÉGA-ÉVOLUTION !';
+              beep(1450, 0.32, 'sawtooth', 0.08);
+            } else {
+              playerMon.megaEvolutionDeclined = true;
+              lvlMsg += ' Méga-évolution refusée.';
+            }
+          }
         }
         if (b.isTrainer && b.trainer) {
           const nextIdx = b.trainerIdx + 1;
@@ -2955,8 +3002,8 @@
     drawBattlePlatform(238, 96, 58, 15, '#c5f58a');
     drawBattlePlatform(76, 176, 62, 16, '#b8ee7c');
 
-    const enemySprite = SPR_MONSTERS[b.enemy.key] || SPR_MONSTERS[b.enemy.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu;
-    const playerSprite = SPR_MONSTERS[p.key] || SPR_MONSTERS[p.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu;
+    const enemySprite = getMonsterSprite(b.enemy);
+    const playerSprite = getMonsterSprite(p);
     drawBattleMonster(enemySprite, 194, 19, 5, false, 0);
     drawBattleMonster(playerSprite, 30, 96, 6, true, 1.4);
 
