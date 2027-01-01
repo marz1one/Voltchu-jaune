@@ -1967,7 +1967,12 @@
     if (ny >= ROWS) { tryTransition('down'); return; }
 
     const tile = getMap()[ny][nx];
-    if (state.zone === 'secret_cave' && sylvarionRoam.visible && nx === sylvarionRoam.x && ny === sylvarionRoam.y) {\n      state.player.dir = dir;\n      startWildBattle();\n      return;\n    }\n    if (SOLID.has(tile) || getTrainerAt(nx, ny)) {
+    if (state.zone === 'secret_cave' && sylvarionRoam.visible && nx === sylvarionRoam.x && ny === sylvarionRoam.y) {
+      state.player.dir = dir;
+      startWildBattle();
+      return;
+    }
+    if (SOLID.has(tile) || getTrainerAt(nx, ny)) {
       beep(160, 0.04, 'triangle', 0.03);
       return;
     }
