@@ -241,7 +241,6 @@
     <button class="sys-btn" id="btnTeam">ÉQUIPE / PC</button>
     <button class="sys-btn" id="btnDex">POKÉDEX</button>
     <button class="sys-btn" id="btnBadges">BADGES</button>
-    <button class="sys-btn" id="btnShop">BOUTIQUE</button>
     <button class="sys-btn" id="btnSave">SAUVEGARDES</button>
     <button class="sys-btn" id="btnMap">CARTE</button>
     <button class="sys-btn" id="btnBikeToggle">VÉLO: NON ACHETÉ</button>
@@ -1608,6 +1607,7 @@
     follower: { x: 14, y: 12, dir: 'left' },
     balls: 10,
     superBalls: 3,
+    potions: 5,
     money: 500,
     bikeOwned: false,
     bikeActive: false,
@@ -1692,7 +1692,7 @@
     return {
       version: 2, savedAt: new Date().toISOString(),
       zone: state.zone, player: state.player, follower: state.follower,
-      balls: state.balls, superBalls: state.superBalls, money: state.money,
+      balls: state.balls, superBalls: state.superBalls, potions: state.potions, money: state.money,
       bikeOwned: state.bikeOwned, bikeActive: state.bikeActive,
       team: state.team, pc: state.pc, caughtSpecies: state.caughtSpecies,
       badges: state.badges,
@@ -1841,6 +1841,7 @@
       }
       if (typeof d.balls === 'number') state.balls = d.balls;
       if (typeof d.superBalls === 'number') state.superBalls = d.superBalls;
+      if (typeof d.potions === 'number') state.potions = Math.max(0, d.potions);
       if (typeof d.money === 'number') state.money = d.money;
       state.bikeOwned = d.bikeOwned === true;
       state.bikeActive = state.bikeOwned && d.bikeActive === true;
@@ -1953,7 +1954,8 @@
       busy: false,
       subMenu: 'main',
       moveCursor: 0,
-      ballCursor: 0
+      ballCursor: 0,
+      potionCursor: 0
     };
     state.battleCursor = 0;
     state.mode = 'battle';
@@ -2263,6 +2265,7 @@
       if (!b || b.busy) return;
       if (b.subMenu === 'moves') executeMove(b.moveCursor);
       else if (b.subMenu === 'balls') executeBall(b.ballCursor);
+      else if (b.subMenu === 'potions') executePotion();
       else handleBattleSelect(state.battleCursor);
     }
   }
@@ -2484,21 +2487,24 @@
       b.msg = 'Choisis une Ball :';
       beep(580, 0.05);
     } else if (idx === 2) {
-      const nextIdx = state.team.findIndex(m => m !== playerMon && m.hp > 0);
-      if (nextIdx === -1) b.msg = 'Aucun autre monstre prêt !';
-      else {
-        const [chosen] = state.team.splice(nextIdx, 1);
-        state.team.unshift(chosen);
-        b.msg = `En avant ${chosen.name} !`;
-        b.busy = true;
-        setTimeout(enemyTurn, 650);
-      }
+      b.subMenu = 'potions'; b.potionCursor = 0;
+      b.msg = 'Choisis une potion :'; beep(580,0.05);
     } else {
       if (b.isLegendary) { b.msg='Sylvarion bloque toute fuite !'; beep(190,0.12); return; }
       b.msg = 'Tu prends la fuite !';
       beep(420, 0.07);
       setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 500);
     }
+  }
+
+  function executePotion() {
+    const b=state.battle; if(!b||b.busy)return;
+    const mon=getActiveMonster();
+    if(state.potions<=0){b.msg='Tu n’as plus de potions !';beep(190,0.12);return;}
+    if(mon.hp>=mon.maxHp){b.msg=`${mon.name} a déjà tous ses PV !`;beep(190,0.12);return;}
+    state.potions--; const healed=Math.min(50,mon.maxHp-mon.hp); mon.hp+=healed;
+    b.subMenu='main'; b.busy=true; b.msg=`Potion utilisée : ${mon.name} récupère ${healed} PV !`;
+    beep(900,0.12); setTimeout(enemyTurn,650);
   }
 
   function enemyTurn() {
@@ -3263,6 +3269,10 @@
         ctx.fillStyle = P.K;
         ctx.fillText(`${i === b.moveCursor ? '▶ ' : ''}${mv.name} (x${mv.pwr.toFixed(2)})`, 16, oy);
       });
+    } else if (b.subMenu === 'potions') {
+      const opt=`Potion (+50 PV) — Stock : ${state.potions}`;
+      if(b.potionCursor===0){ctx.fillStyle=P.L;ctx.fillRect(12,220,294,20);}
+      ctx.fillStyle=P.K;ctx.fillText(`▶ ${opt}`,16,234);
     } else if (b.subMenu === 'balls') {
       const bOpts = [
         `PokéBall (x${state.balls})`,
@@ -3275,7 +3285,7 @@
         ctx.fillText(`${i === b.ballCursor ? '▶ ' : ''}${opt}`, 16, oy);
       });
     } else {
-      const opts = ['ATTAQUE', 'BALL', 'CHANGER', 'FUITE'];
+      const opts = ['ATTAQUE', 'BALL', 'POTION', 'FUITE'];
       opts.forEach((opt, i) => {
         const col = i % 2, row = Math.floor(i / 2);
         const ox = 16 + col * 150, oy = 232 + row * 26;
@@ -3346,6 +3356,8 @@
         if(dir==='up')b.moveCursor=(b.moveCursor+len-1)%len;
       } else if(b.subMenu==='balls') {
         if(dir==='down'||dir==='up')b.ballCursor=(b.ballCursor+1)%2;
+      } else if(b.subMenu==='potions') {
+        if(dir==='down'||dir==='up')b.potionCursor=0;
       } else {
         if(dir==='right')state.battleCursor=(state.battleCursor+1)%4;
         if(dir==='left')state.battleCursor=(state.battleCursor+3)%4;
@@ -3395,7 +3407,6 @@
   document.getElementById('btnTeam').addEventListener('click', openTeamMenu);
   document.getElementById('btnDex').addEventListener('click', openDexMenu);
   document.getElementById('btnBadges').addEventListener('click', openBadgesMenu);
-  document.getElementById('btnShop').addEventListener('click', openShopMenu);
   document.getElementById('btnSave').addEventListener('click', openSaveMenu);
   document.getElementById('btnMap').addEventListener('click', openWorldMap);
   document.getElementById('btnBikeToggle').addEventListener('click', toggleBike);
