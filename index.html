@@ -1306,8 +1306,11 @@
     for (let x=5;x<=8;x++) ZONES.argenta.map[y][x]=4;
     for (let x=9;x<=12;x++) ZONES.argenta.map[y][x]=4;
   }
+  // Ouvertures de porte : cases franchissables dans les façades et seuils alignés.
+  ZONES.argenta.map[10][7]=3; ZONES.argenta.map[11][7]=3;
+  ZONES.argenta.map[10][11]=3; ZONES.argenta.map[11][11]=3;
   ZONES.argenta.map[12][7]=16;
-  ZONES.argenta.map[12][10]=17;
+  ZONES.argenta.map[12][11]=17;
 
   const SOLID = new Set([1, 4, 5, 7, 8, 9, 10, 11, 13, 15]);
   const grassAnim = { tiles: [], timer: 0 };
