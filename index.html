@@ -1128,7 +1128,75 @@
     }
   };
 
-  const SOLID = new Set([1, 4, 5, 7, 8, 9, 10]);
+  // ===== NOUVELLES RÉGIONS À EXPLORER =====
+  // Tuiles supplémentaires : 11=eau, 12=sable, 13=lave, 14=glace, 15=cristal.
+  function makeBiomeMap(ground, patches, paths, borders) {
+    const map = Array.from({length: ROWS}, (_, y) =>
+      Array.from({length: COLS}, (_, x) =>
+        (x === 0 || x === COLS-1 || y === 0 || y === ROWS-1) ? 9 : ground));
+    // Ouvertures des passages entre les régions.
+    Object.entries(borders).forEach(([side, pos]) => {
+      if (side === 'left' || side === 'right') map[pos][side === 'left' ? 0 : COLS-1] = 0;
+      if (side === 'up' || side === 'down') map[side === 'up' ? 0 : ROWS-1][pos] = 0;
+    });
+    patches.forEach(p => {
+      for (let y=p.y; y<p.y+p.h; y++) for (let x=p.x; x<p.x+p.w; x++) {
+        if (x>0 && x<COLS-1 && y>0 && y<ROWS-1) map[y][x]=p.tile;
+      }
+    });
+    paths.forEach(([x,y,w,h,tile=3]) => {
+      for(let yy=y; yy<y+h; yy++) for(let xx=x; xx<x+w; xx++) {
+        if(xx>0 && xx<COLS-1 && yy>0 && yy<ROWS-1) map[yy][xx]=tile;
+      }
+    });
+    return map;
+  }
+
+  ZONES.marais = {
+    name: 'Marais Brumeux', lvlRange: [10, 15],
+    pool: ['mystherbe','parasix','tentacool','ptitard','nosferap','bulbapou'],
+    exits: { left:{to:'cote',x:18,y:9}, down:{to:'desert',x:9,y:1} },
+    map: makeBiomeMap(0,
+      [{x:2,y:2,w:5,h:3,tile:11},{x:13,y:2,w:4,h:4,tile:11},{x:3,y:11,w:5,h:3,tile:11},{x:13,y:11,w:4,h:3,tile:11},
+       {x:8,y:3,w:3,h:2,tile:2},{x:9,y:11,w:3,h:3,tile:2},{x:2,y:7,w:3,h:2,tile:2},{x:15,y:7,w:3,h:2,tile:2}],
+      [[8,1,3,15],[8,5,3,8],[8,13,3,3],[8,16,3,1],[1,8,7,2],[12,8,7,2]],
+      {left:9,down:9})
+  };
+  ZONES.desert = {
+    name: 'Désert Solaire', lvlRange: [13, 18],
+    pool: ['sablette','racaillou','goupix','machoc','abrax','magnemix'],
+    exits: { up:{to:'marais',x:9,y:16}, right:{to:'volcan',x:1,y:9} },
+    map: makeBiomeMap(12,
+      [{x:2,y:2,w:4,h:3,tile:2},{x:13,y:3,w:4,h:3,tile:2},{x:3,y:11,w:5,h:3,tile:2},{x:13,y:11,w:4,h:3,tile:2},
+       {x:8,y:6,w:4,h:2,tile:15},{x:8,y:10,w:4,h:2,tile:15}],
+      [[8,1,3,16],[8,5,3,8],[8,13,3,3],[8,16,3,1],[1,8,7,2],[12,8,7,2]],
+      {up:9,right:9})
+  };
+  ZONES.volcan = {
+    name: 'Îles Volcaniques', lvlRange: [16, 22],
+    pool: ['flamix','goupix','machoc','racaillou','magnemix','fantominus'],
+    exits: { left:{to:'desert',x:18,y:9}, up:{to:'glacier',x:9,y:16} },
+    map: makeBiomeMap(0,
+      [{x:2,y:2,w:5,h:4,tile:13},{x:13,y:2,w:4,h:4,tile:13},{x:2,y:11,w:5,h:4,tile:13},{x:13,y:11,w:4,h:4,tile:13},
+       {x:8,y:3,w:3,h:3,tile:2},{x:8,y:11,w:3,h:3,tile:2},{x:3,y:8,w:3,h:2,tile:15},{x:14,y:8,w:3,h:2,tile:15}],
+      [[8,1,3,16],[8,5,3,8],[8,13,3,3],[8,16,3,1],[1,8,7,2],[12,8,7,2]],
+      {left:9,up:9})
+  };
+  ZONES.glacier = {
+    name: 'Glacier Boréal', lvlRange: [19, 26],
+    pool: ['otaria','sablette','nosferap','psykok','magnemix','fantominus'],
+    exits: { down:{to:'volcan',x:9,y:1}, left:{to:'mont',x:18,y:9} },
+    map: makeBiomeMap(14,
+      [{x:2,y:2,w:5,h:3,tile:11},{x:13,y:2,w:4,h:4,tile:11},{x:2,y:11,w:5,h:3,tile:11},{x:13,y:11,w:4,h:3,tile:11},
+       {x:3,y:7,w:4,h:3,tile:15},{x:13,y:7,w:4,h:3,tile:15},{x:8,y:3,w:3,h:2,tile:2},{x:8,y:12,w:3,h:2,tile:2}],
+      [[8,1,3,16],[8,5,3,8],[8,13,3,3],[8,16,3,1],[1,8,7,2],[12,8,7,2]],
+      {down:9,left:9})
+  };
+
+  // Connexion de la nouvelle région glacée au Mont Sélénite.
+  ZONES.mont.exits.right = { to:'glacier', x:1, y:9 };
+
+  const SOLID = new Set([1, 4, 5, 7, 8, 9, 10, 11, 13, 15]);
   const grassAnim = { tiles: [], timer: 0 };
   function triggerGrassRustle(x, y) {
     grassAnim.tiles.push({ x, y, life: 18 });
@@ -1528,7 +1596,11 @@
         else if (state.zone === 'route1') showDialog(['ROUTE 1', 'Ouest: Argenta | Est: Mont']);
         else if (state.zone === 'foret') showDialog(['FORÊT DE JADE', 'Nord: Argenta | Est: Côte']);
         else if (state.zone === 'mont') showDialog(['MONT SÉLÉNITE', 'Ouest: Route 1 | Sud: Côte']);
-        else showDialog(['CÔTE AZURIA', 'Ouest: Forêt | Nord: Mont']);
+        else if (state.zone === 'cote') showDialog(['CÔTE AZURIA', 'Ouest: Forêt | Nord: Mont | Est: Marais']);
+        else if (state.zone === 'marais') showDialog(['MARAIS BRUMEUX', 'Ouest: Côte | Sud: Désert']);
+        else if (state.zone === 'desert') showDialog(['DÉSERT SOLAIRE', 'Nord: Marais | Est: Volcan']);
+        else if (state.zone === 'volcan') showDialog(['ÎLES VOLCANIQUES', 'Ouest: Désert | Nord: Glacier']);
+        else showDialog(['GLACIER BORÉAL', 'Sud: Volcan | Ouest: Mont']);
       } else if (getTrainerAt(tx, ty)) {
         const tr = getTrainerAt(tx, ty);
         if (tr.defeated) {
@@ -1920,6 +1992,32 @@
     ctx.fillRect(x + 5, y + 12, 6, 2);
   }
 
+  function drawBiomeTile(x, y, tile) {
+    if (tile === 11) {
+      ctx.fillStyle = '#438fc0'; ctx.fillRect(x,y,TILE,TILE);
+      ctx.fillStyle = '#9bdcf0';
+      ctx.fillRect(x+2,y+4,6,1); ctx.fillRect(x+9,y+10,5,1);
+      ctx.fillStyle = '#28648f'; ctx.fillRect(x+4,y+12,7,1);
+    } else if (tile === 12) {
+      ctx.fillStyle = '#e8c477'; ctx.fillRect(x,y,TILE,TILE);
+      ctx.fillStyle = '#c99c50';
+      ctx.fillRect(x+3,y+4,2,1); ctx.fillRect(x+11,y+10,2,1); ctx.fillRect(x+7,y+14,2,1);
+    } else if (tile === 13) {
+      ctx.fillStyle = '#552b32'; ctx.fillRect(x,y,TILE,TILE);
+      ctx.fillStyle = '#e64b24'; ctx.fillRect(x+2,y+7,5,5); ctx.fillStyle = '#ffc04a';
+      ctx.fillRect(x+5,y+5,4,5); ctx.fillRect(x+11,y+10,3,4);
+    } else if (tile === 14) {
+      ctx.fillStyle = '#b9e8f4'; ctx.fillRect(x,y,TILE,TILE);
+      ctx.fillStyle = '#f5ffff'; ctx.fillRect(x+2,y+2,5,2); ctx.fillRect(x+9,y+9,5,2);
+      ctx.fillStyle = '#77b9d5'; ctx.fillRect(x+5,y+12,7,1);
+    } else if (tile === 15) {
+      ctx.fillStyle = '#3e586c'; ctx.fillRect(x,y,TILE,TILE);
+      ctx.fillStyle = '#9eeaff'; ctx.fillRect(x+6,y+2,5,11);
+      ctx.fillRect(x+3,y+6,11,4); ctx.fillStyle = '#e3ffff';
+      ctx.fillRect(x+7,y+3,2,5);
+    }
+  }
+
   function drawArenaBuilding() {
     const x = 6 * TILE, y = 0, w = 10 * TILE, h = 4 * TILE;
     ctx.fillStyle = P.K;
@@ -1985,6 +2083,7 @@
         else if (t === 8) { drawTileCheckered(x, y); drawPixelSprite(SPR_NPC, x, y, 1); }
         else if (t === 9) drawTileTree(x, y);
         else if (t === 10) { drawTileCheckered(x, y); ctx.fillStyle = P.K; ctx.fillRect(x+1,y+2,14,12); ctx.fillStyle = P.B; ctx.fillRect(x+2,y+3,12,5); ctx.fillStyle = P.R; ctx.fillRect(x+2,y+8,12,5); ctx.fillStyle = P.W; ctx.font='bold 7px monospace'; ctx.fillText('SHOP',x+2,y+12); }
+        else if (t >= 11 && t <= 15) drawBiomeTile(x, y, t);
       }
     }
 
