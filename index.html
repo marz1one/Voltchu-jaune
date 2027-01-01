@@ -240,7 +240,7 @@
     <button class="sys-btn" id="btnTeam">ÉQUIPE / PC</button>
     <button class="sys-btn" id="btnDex">POKÉDEX</button>
     <button class="sys-btn" id="btnShop">BOUTIQUE</button>
-    <button class="sys-btn" id="btnSave">SAUVER</button>
+    <button class="sys-btn" id="btnSave">SAUVEGARDES</button>
     <button class="sys-btn" id="btnReset">RESET</button>
     <button class="sys-btn" id="btnAudio">SON: ON</button>
   </div>
@@ -1159,16 +1159,119 @@
     if (!state.caughtSpecies.includes(key)) state.caughtSpecies.push(key);
   }
 
-  function saveGame() {
+  function getSaveData() {
+    return {
+      version: 1, savedAt: new Date().toISOString(),
+      zone: state.zone, player: state.player, follower: state.follower,
+      balls: state.balls, superBalls: state.superBalls, money: state.money,
+      team: state.team, pc: state.pc, caughtSpecies: state.caughtSpecies,
+      defeatedTrainers: Object.values(TRAINERS).flat().filter(t => t.defeated).map(t => t.id)
+    };
+  }
+
+  const NAMED_SAVES_KEY = 'voltchu_named_saves_v1';
+
+  function readNamedSaves() {
     try {
-      localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify({
-        zone: state.zone, player: state.player, follower: state.follower,
-        balls: state.balls, superBalls: state.superBalls, money: state.money, team: state.team, pc: state.pc,
-        caughtSpecies: state.caughtSpecies, defeatedTrainers: Object.values(TRAINERS).flat().filter(t => t.defeated).map(t => t.id)
-      }));
-    } catch (_) {}
-    showDialog(['Partie sauvegardée !']);
-    beep(780, 0.12);
+      const saves = JSON.parse(localStorage.getItem(NAMED_SAVES_KEY) || '{}');
+      return saves && typeof saves === 'object' && !Array.isArray(saves) ? saves : {};
+    } catch (_) { return {}; }
+  }
+
+  function saveGame() {
+    const suggested = 'Ma partie';
+    const name = (window.prompt('Nom de cette sauvegarde :', suggested) || '').trim();
+    if (!name) return;
+    try {
+      const data = getSaveData();
+      const saves = readNamedSaves();
+      saves[name] = data;
+      localStorage.setItem(NAMED_SAVES_KEY, JSON.stringify(saves));
+      localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify(data));
+      showDialog([ 'Sauvegarde créée :', name ]);
+      beep(780, 0.12);
+    } catch (error) {
+      showDialog(['Espace de sauvegarde', 'insuffisant sur cet appareil.']);
+    }
+  }
+
+  function openSaveMenu() {
+    const saves = readNamedSaves();
+    const names = Object.keys(saves);
+    menuOverlay.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b>SAUVEGARDES</b>
+        <button id="closeMenuBtn">FERMER</button>
+      </div>
+      <button id="newSaveBtn" style="padding:7px;margin-bottom:7px;">＋ NOUVELLE SAUVEGARDE</button>
+      <button id="importSaveBtn" style="padding:7px;margin-bottom:7px;">IMPORTER UN FICHIER</button>
+      ${names.length ? names.map((name, i) => `
+        <div class="menu-row" style="display:block">
+          <b>${escapeSaveText(name)}</b><br>
+          <small>${new Date(saves[name].savedAt || Date.now()).toLocaleString('fr-FR')}</small><br>
+          <button data-loadsave="${i}">CHARGER</button>
+          <button data-downloadsave="${i}">EXPORTER</button>
+          <button data-deletesave="${i}">SUPPRIMER</button>
+        </div>`).join('') : '<p>Aucune sauvegarde nommée.</p>'}
+      <input id="saveFileInput" type="file" accept=".json,application/json" style="display:none">
+    `;
+    menuOverlay.classList.add('open');
+    menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
+    menuOverlay.querySelector('#newSaveBtn').onclick = () => { closeMenu(); saveGame(); };
+    const fileInput = menuOverlay.querySelector('#saveFileInput');
+    menuOverlay.querySelector('#importSaveBtn').onclick = () => fileInput.click();
+    fileInput.onchange = async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!isValidSaveData(data)) throw new Error('Fichier invalide');
+        const base = file.name.replace(/\.json$/i, '').trim() || 'Partie importée';
+        const chosen = (window.prompt('Nom à donner à cette sauvegarde :', base) || '').trim();
+        if (!chosen) return;
+        const all = readNamedSaves(); all[chosen] = data;
+        localStorage.setItem(NAMED_SAVES_KEY, JSON.stringify(all));
+        showDialog(['Sauvegarde importée :', chosen]); openSaveMenu();
+      } catch (_) { showDialog(['Fichier de sauvegarde', 'invalide ou illisible.']); }
+    };
+    menuOverlay.querySelectorAll('[data-loadsave]').forEach(btn => btn.onclick = () => {
+      const name = names[Number(btn.dataset.loadsave)];
+      applySaveData(saves[name]); closeMenu(); showDialog(['Partie chargée :', name]); beep(780, .1);
+    });
+    menuOverlay.querySelectorAll('[data-downloadsave]').forEach(btn => btn.onclick = () => {
+      const name = names[Number(btn.dataset.downloadsave)];
+      downloadSave(name, saves[name]);
+    });
+    menuOverlay.querySelectorAll('[data-deletesave]').forEach(btn => btn.onclick = () => {
+      const name = names[Number(btn.dataset.deletesave)];
+      if (!window.confirm('Supprimer la sauvegarde « ' + name + ' » ?')) return;
+      const all = readNamedSaves(); delete all[name];
+      localStorage.setItem(NAMED_SAVES_KEY, JSON.stringify(all)); openSaveMenu();
+    });
+  }
+
+  function escapeSaveText(value) {
+    return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function isValidSaveData(d) {
+    return !!d && typeof d === 'object' && !!ZONES[d.zone] &&
+      d.player && Number.isFinite(d.player.x) && Number.isFinite(d.player.y) &&
+      Array.isArray(d.team) && d.team.length > 0;
+  }
+
+  function applySaveData(data) {
+    localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify(data));
+    loadGame();
+    state.mode = 'explore'; state.battle = null; state.dialog = [];
+  }
+
+  function downloadSave(name, data) {
+    const blob = new Blob([JSON.stringify({ ...data, saveName: name }, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name.replace(/[^a-z0-9_-]+/gi, '_') + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   }
 
   function loadGame() {
@@ -2054,7 +2157,7 @@
   document.getElementById('btnTeam').addEventListener('click', openTeamMenu);
   document.getElementById('btnDex').addEventListener('click', openDexMenu);
   document.getElementById('btnShop').addEventListener('click', openShopMenu);
-  document.getElementById('btnSave').addEventListener('click', saveGame);
+  document.getElementById('btnSave').addEventListener('click', openSaveMenu);
   document.getElementById('btnReset').addEventListener('click', resetGame);
   document.getElementById('btnAudio').addEventListener('click', (e) => {
     soundOn = !soundOn; e.target.textContent = `SON: ${soundOn ? 'ON' : 'OFF'}`;
