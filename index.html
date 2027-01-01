@@ -1379,6 +1379,12 @@
   ZONES.azuria_arena.map[12][7]=3; ZONES.azuria_arena.map[12][14]=3;
   ZONES.azuria_arena.map[12][21]=3; ZONES.azuria_arena.map[12][26]=3;
 
+  // Argenta : les anciennes tuiles 5 étaient dessinées comme du sol mais
+  // restaient solides, ce qui bloquait invisiblement le déplacement au nord.
+  for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) {
+    if (ZONES.argenta.map[y][x] === 5) ZONES.argenta.map[y][x] = 0;
+  }
+
   // Maisons du Centre Pokémon et de la boutique à Argenta.
   for (let y=8;y<=11;y++) {
     for (let x=5;x<=8;x++) ZONES.argenta.map[y][x]=4;
