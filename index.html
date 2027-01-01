@@ -2839,23 +2839,23 @@
       </div>
     `;
     menuOverlay.classList.add('open');
-    menuOverlay.querySelector('#buyBall').onclick = () => {
+    menuOverlay.querySelector('#buyBall').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.money >= 100) { state.money -= 100; state.balls += 1; beep(840, 0.08); openShopMenu(true); }
       else beep(180, 0.12);
     };
-    menuOverlay.querySelector('#buySuper').onclick = () => {
+    menuOverlay.querySelector('#buySuper').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.money >= 250) { state.money -= 250; state.superBalls += 1; beep(920, 0.08); openShopMenu(true); }
       else beep(180, 0.12);
     };
-    menuOverlay.querySelector('#buyHeal').onclick = () => {
+    menuOverlay.querySelector('#buyHeal').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.money >= 120) { state.money -= 120; state.team.forEach(m => m.hp = m.maxHp); beep(980, 0.12); openShopMenu(true); }
       else beep(180, 0.12);
     };
-    menuOverlay.querySelector('#buyPotion').onclick = () => {
+    menuOverlay.querySelector('#buyPotion').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.money >= 60) { state.money -= 60; state.potions += 1; beep(900, 0.1); openShopMenu(true); }
       else beep(180, 0.12);
     };
-    menuOverlay.querySelector('#buyBike').onclick = () => {
+    menuOverlay.querySelector('#buyBike').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.bikeOwned) return;
       if (state.money >= 10000) { state.money -= 10000; state.bikeOwned = true; state.bikeActive = false; beep(1040, 0.12); openShopMenu(true); updateBikeButton(); }
       else beep(180, 0.12);
