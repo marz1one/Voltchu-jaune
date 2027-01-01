@@ -3052,41 +3052,53 @@
 
   function openWorldMap() {
     const current = state.zone;
+    // Carte illustrée façon atlas : régions posées sur un grand continent,
+    // archipel à l'est et chemins sinueux reliant les lieux.
     const nodes = [
-      ['argenta','Argenta','Ville',1,1],['route1','Route 1','Route',2,1],['mont','Mont Sélénite','Montagne',3,1],['glacier','Glacier Boréal','Glacier',4,1],
-      ['foret','Forêt de Jade','Forêt',1,2],['cote','Côte d’Azur','Ville',2,2],['marais','Marais Brumeux','Marais',3,2],['ruines','Ruines Célestes','Ruines',4,2],
-      ['desert','Désert Solaire','Désert',1,3],['volcan','Îles Volcaniques','Volcan',2,3],['jungle','Jungle Émeraude','Jungle',3,3],['archipel','Archipel Orageux','Îles',4,3],
-      ['astral','Plateau Astral','Plateau',1,4],['monts','Monts Foudroyants','Région',2,4],['gouffre','Gouffre Obscur','Région',3,4],['secret_cave','Grotte des Brumes','Grotte',4,4],
-      ['azuria_arena','Arène d’Azuria','Arène',1,5],['desert_arena','Arène Solaire','Arène',2,5],['jungle_arena','Arène Émeraude','Arène',3,5],['astral_arena','Arène Astrale','Arène',4,5],
-      ['monts_arena','Arène Foudre','Arène',2,6],['gouffre_arena','Arène des Abysses','Arène',3,6]
+      ['argenta','Argenta','Ville',13,17,'🏘️'],['route1','Route 1','Route',27,12,'🌿'],['mont','Mont Sélénite','Montagne',40,10,'⛰️'],['glacier','Glacier Boréal','Glacier',58,10,'❄️'],
+      ['foret','Forêt de Jade','Forêt',12,37,'🌲'],['cote','Côte d’Azur','Ville',31,34,'⚓'],['marais','Marais Brumeux','Marais',49,34,'🌫️'],['ruines','Ruines Célestes','Ruines',68,29,'🏛️'],
+      ['desert','Désert Solaire','Désert',17,58,'🏜️'],['volcan','Îles Volcaniques','Volcan',37,61,'🌋'],['jungle','Jungle Émeraude','Jungle',57,57,'🌴'],['archipel','Archipel Orageux','Îles',82,52,'🏝️'],
+      ['astral','Plateau Astral','Plateau',75,15,'🌌'],['monts','Monts Foudroyants','Région',83,33,'⚡'],['gouffre','Gouffre Obscur','Région',82,75,'🕳️'],['secret_cave','Grotte des Brumes','Grotte',45,78,'💎'],
+      ['azuria_arena','Arène d’Azuria','Arène',29,44,'🏟️'],['desert_arena','Arène Solaire','Arène',10,72,'🏟️'],['jungle_arena','Arène Émeraude','Arène',61,70,'🏟️'],['astral_arena','Arène Astrale','Arène',68,5,'🏟️'],
+      ['monts_arena','Arène Foudre','Arène',94,28,'🏟️'],['gouffre_arena','Arène des Abysses','Arène',94,87,'🏟️']
     ];
     const links=[['argenta','route1'],['route1','mont'],['mont','glacier'],['argenta','foret'],['foret','cote'],['cote','marais'],['marais','ruines'],['marais','desert'],['desert','volcan'],['volcan','jungle'],['jungle','archipel'],['ruines','astral'],['astral','monts'],['monts','gouffre'],['marais','secret_cave'],['cote','azuria_arena'],['desert','desert_arena'],['jungle','jungle_arena'],['astral','astral_arena'],['monts','monts_arena'],['gouffre','gouffre_arena']];
     const byId=Object.fromEntries(nodes.map(n=>[n[0],n]));
-    const cells=nodes.map(([id,name,type,col,row])=>{
-      const here=id===current, isArena=type==='Arène';
-      return `<div style="grid-column:${col};grid-row:${row};z-index:1;padding:5px 3px;border:2px solid ${here?'#e1a900':isArena?'#9b69bd':'#55745b'};background:${here?'#fff0a5':isArena?'#eee0f7':'#e5f0d9'};border-radius:7px;text-align:center;box-shadow:0 2px 0 #82947e;min-width:0;">
-        <div style="font-size:15px;line-height:18px;">${isArena?'🏟️':type==='Ville'?'🏘️':type==='Montagne'?'⛰️':type==='Glacier'?'❄️':type==='Forêt'?'🌲':type==='Désert'?'🏜️':type==='Volcan'?'🌋':type==='Îles'?'🏝️':type==='Grotte'?'🕳️':'🗺️'}</div>
-        <b style="font-size:9px;line-height:11px;">${name}</b>
-        ${here?'<div style="font-size:7px;font-weight:bold;color:#a52a20;margin-top:2px;">VOUS ÊTES ICI</div>':''}
+    const paths=links.map(([a,b])=>{
+      const A=byId[a],B=byId[b], mx=(A[3]+B[3])/2, my=(A[4]+B[4])/2-5;
+      return `<path d="M ${A[3]} ${A[4]} Q ${mx} ${my} ${B[3]} ${B[4]}" fill="none" stroke="#f8e6a0" stroke-width="1.15" stroke-linecap="round" stroke-dasharray="2.1 1.5"/>`;
+    }).join('');
+    const pins=nodes.map(([id,name,type,x,y,emoji])=>{
+      const here=id===current, arena=type==='Arène';
+      return `<div style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);z-index:2;width:clamp(54px,19%,82px);text-align:center;">
+        <div style="margin:auto;width:27px;height:27px;display:grid;place-items:center;border:2px solid ${here?'#fff5a2':arena?'#d8b5ff':'#fff4d0'};border-radius:50%;background:${here?'#d34c37':arena?'#7445a2':'#315f49'};box-shadow:0 2px 5px #172b2c99,0 0 0 ${here?'3px #d34c37':'0'};font-size:14px;">${emoji}</div>
+        <div style="display:inline-block;margin-top:2px;padding:2px 4px;max-width:100%;border-radius:4px;background:${here?'#fff0a5':arena?'#ead9fa':'#f4edcf'};border:1px solid ${here?'#b74632':arena?'#8255a7':'#6c7950'};color:#26352a;font-size:clamp(6px,1.8vw,9px);font-weight:bold;line-height:1.15;overflow-wrap:anywhere;box-shadow:0 1px 2px #172b2c66;">${name}${here?'<br>📍 ICI':''}</div>
       </div>`;
     }).join('');
-    const lines=links.map(([a,b])=>{
-      const A=byId[a],B=byId[b];
-      const x1=(A[3]-0.5)*25,y1=(A[4]-0.5)*14.2857,x2=(B[3]-0.5)*25,y2=(B[4]-0.5)*14.2857;
-      return `<line x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%" stroke="#8a9b79" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 2"/>`;
-    }).join('');
     menuOverlay.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
-        <b style="font-size:13px;">CARTE DU MONDE</b><button id="closeMapBtn" style="padding:5px 9px;">FERMER</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;position:sticky;top:-10px;z-index:5;background:#f8f8f8;padding:2px 0;">
+        <b style="font-size:13px;letter-spacing:1px;">🗺️ ATLAS DE VOLTCHU</b><button id="closeMapBtn" style="padding:5px 9px;">FERMER</button>
       </div>
-      <div style="font-size:9px;margin-bottom:7px;">Régions reliées par les chemins. Les arènes sont indiquées en violet.</div>
-      <div style="position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(54px,auto));gap:7px 5px;padding:5px 1px;overflow:auto;max-height:62vh;">
-        <svg viewBox="0 0 100 86" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;">${lines}</svg>
-        ${cells}
+      <div style="font-size:9px;margin-bottom:6px;color:#425344;">Explore le continent, ses îles et ses arènes légendaires.</div>
+      <div style="position:relative;width:100%;height:clamp(330px,78vw,470px);min-height:330px;overflow:hidden;border:3px solid #425d4a;border-radius:12px;background:radial-gradient(ellipse at 18% 22%,#8bc9c2 0 9%,transparent 10%),radial-gradient(ellipse at 86% 16%,#8bc9c2 0 8%,transparent 9%),linear-gradient(145deg,#4b9db0,#28718c 55%,#1e5c79);box-shadow:inset 0 0 22px #143d50;">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;">
+          <path d="M5 8 Q18 0 35 5 Q48 0 61 8 Q73 4 82 15 L78 27 Q87 37 78 46 Q88 57 77 66 Q72 80 59 83 Q49 96 34 88 Q18 93 9 76 Q1 64 8 50 Q0 37 7 25Z" fill="#789d61" stroke="#d7d09a" stroke-width="1.5"/>
+          <path d="M12 14 Q27 5 41 13 L48 24 L42 34 L49 45 L40 57 L46 73 L31 84 L17 74 L11 56 L17 39Z" fill="#8caf6b" opacity=".8"/>
+          <path d="M52 12 Q67 4 76 18 L72 32 L78 45 L68 57 L57 49 L60 34Z" fill="#9bb875" opacity=".8"/>
+          <path d="M16 20 Q26 16 32 22 M20 48 Q29 42 39 48 M51 23 Q61 18 68 25 M49 64 Q60 57 69 65" fill="none" stroke="#d3d69a" stroke-width="1.2" opacity=".8"/>
+          <path d="M5 8 Q18 0 35 5 Q48 0 61 8 Q73 4 82 15 L78 27 Q87 37 78 46 Q88 57 77 66 Q72 80 59 83 Q49 96 34 88 Q18 93 9 76 Q1 64 8 50 Q0 37 7 25Z" fill="none" stroke="#e4d7a5" stroke-width="1"/>
+          <path d="M80 10 Q88 4 95 12 L96 25 L88 31 L82 23Z M86 44 Q95 38 98 48 L94 61 L85 59Z M82 72 Q91 66 97 76 L93 90 L83 88Z" fill="#82a96b" stroke="#d7d09a" stroke-width="1"/>
+          ${paths}
+        </svg>
+        ${pins}
+        <div style="position:absolute;left:5px;bottom:5px;background:#183c46d9;color:#fff4d0;padding:4px 6px;border-radius:4px;font-size:8px;font-weight:bold;">NORD ↑</div>
+        <div style="position:absolute;right:5px;top:5px;background:#183c46d9;color:#fff4d0;padding:4px 6px;border-radius:4px;font-size:8px;">VOLTCHU</div>
       </div>
-      <div style="margin-top:8px;padding:7px;background:#182018;color:#f8fff0;border-radius:4px;font-size:10px;">
-        <span style="color:#ff5555;font-weight:bold;">●</span> Position : <b>${ZONES[current]?.name || current}</b><br>
-        Coordonnées : X ${state.player.x} / Y ${state.player.y}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:7px;font-size:8px;color:#27372c;">
+        <span>🔴 Position actuelle</span><span>🟢 Région</span><span>🟣 Arène</span><span>〰️ Chemin</span>
+      </div>
+      <div style="margin-top:7px;padding:7px;background:#182018;color:#f8fff0;border-radius:5px;font-size:10px;">
+        Position : <b>${ZONES[current]?.name || current}</b><br>Coordonnées : X ${state.player.x} / Y ${state.player.y}
       </div>`;
     menuOverlay.classList.add('open');
     menuOverlay.querySelector('#closeMapBtn').addEventListener('click', closeMenu);
