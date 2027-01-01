@@ -3030,6 +3030,9 @@
   function render() {
     try {
       updateTrainers();
+      // Mise à jour autonome du légendaire à chaque frame : auparavant,
+      // la fonction existait mais n'était jamais appelée par la boucle du jeu.
+      updateSylvarion();
       grassAnim.timer += 1;
       grassAnim.tiles.forEach(t => t.life -= 1);
       grassAnim.tiles = grassAnim.tiles.filter(t => t.life > 0);
