@@ -2823,54 +2823,21 @@
     ctx.restore();
   }
 
-  function battleShade(hex, amount) {
-    const raw = parseInt(hex.slice(1), 16);
-    const r = Math.max(0, Math.min(255, ((raw >> 16) & 255) + amount));
-    const g = Math.max(0, Math.min(255, ((raw >> 8) & 255) + amount));
-    const b = Math.max(0, Math.min(255, (raw & 255) + amount));
-    return 'rgb(' + r + ',' + g + ',' + b + ')';
-  }
-
-  function drawBattlePixelArt(sprite, x, y, scale, flipX) {
-    const rows = sprite.length, cols = sprite[0].length;
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const ch = sprite[r][flipX ? cols - 1 - c : c];
-      const color = P[ch];
-      if (!color) continue;
-      const px = x + c * scale, py = y + r * scale;
-      ctx.fillStyle = '#182018';
-      ctx.fillRect(px + 1, py + 2, scale, scale);
-      ctx.fillStyle = battleShade(color, -38);
-      ctx.fillRect(px, py, scale, scale);
-      ctx.fillStyle = color;
-      ctx.fillRect(px, py, scale - 1, scale - 1);
-      ctx.fillStyle = battleShade(color, 42);
-      ctx.fillRect(px + 1, py + 1, Math.max(1, scale - 3), 1);
-      ctx.fillRect(px + 1, py + 1, 1, Math.max(1, scale - 3));
-      ctx.fillStyle = battleShade(color, -30);
-      ctx.fillRect(px + 1, py + scale - 2, Math.max(1, scale - 2), 1);
-    }
-  }
-
-  function drawBattleMonster(sprite, x, y, scale, flipX, glow, phase) {
-    const bob = Math.sin(Date.now() / 360 + phase) * 2;
-    const w = sprite[0].length * scale, h = sprite.length * scale;
+  function drawBattleMonster(sprite, x, y, scale, flipX, phase) {
+    // Style rétro net : aucun halo, aucun filtre, contours pixelisés conservés.
+    const bob = Math.sin(Date.now() / 520 + phase) * 1.2;
+    const w = sprite[0].length * scale;
+    const h = sprite.length * scale;
     ctx.save();
     ctx.globalAlpha = 0.18;
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2 + bob, w * 0.62, h * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#28302a';
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, y + h + 5, w * 0.38, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.restore();
     ctx.save();
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = 13;
-    drawBattlePixelArt(sprite, x, y + bob, scale, flipX);
-    ctx.restore();
-    const pulse = (Math.sin(Date.now() / 240 + phase) + 1) / 2;
-    ctx.save();
-    ctx.globalAlpha = 0.35 + pulse * 0.35;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(x + w * 0.28, y + h * 0.18 + bob, 5, 3);
-    ctx.fillRect(x + w * 0.72, y + h * 0.42 + bob, 3, 3);
+    ctx.imageSmoothingEnabled = false;
+    drawPixelSprite(sprite, Math.round(x), Math.round(y + bob), scale, flipX);
     ctx.restore();
   }
 
@@ -2891,8 +2858,8 @@
 
     const enemySprite = SPR_MONSTERS[b.enemy.key] || SPR_MONSTERS[b.enemy.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu;
     const playerSprite = SPR_MONSTERS[p.key] || SPR_MONSTERS[p.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu;
-    drawBattleMonster(enemySprite, 198, 25, 5, false, '#8bc8ff', 0);
-    drawBattleMonster(playerSprite, 36, 104, 5, true, '#b8ed72', 1.4);
+    drawBattleMonster(enemySprite, 194, 19, 5, false, 0);
+    drawBattleMonster(playerSprite, 30, 96, 6, true, 1.4);
 
     ctx.fillStyle = P.K;
     ctx.font = 'bold 12px monospace';
