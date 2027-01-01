@@ -1594,6 +1594,20 @@
       if (Array.isArray(d.caughtSpecies)) state.caughtSpecies = d.caughtSpecies;
       if (Array.isArray(d.badges)) state.badges = d.badges.filter(id => id === 'cascade');
       if (Array.isArray(d.defeatedTrainers)) Object.values(TRAINERS).flat().forEach(t => { t.defeated = d.defeatedTrainers.includes(t.id); });
+
+      // Réconcilie la progression d'Azuria lors du chargement :
+      // les anciennes sauvegardes pouvaient enregistrer les 3 dresseurs battus
+      // sans enregistrer la position d'Ondine, qui restait alors derrière un mur.
+      const azuriaTrainers = getZoneTrainers('azuria_arena');
+      const ondine = azuriaTrainers.find(t => t.id === 't_azu_boss');
+      const ondineDefeated = !!ondine && ondine.defeated;
+      if (ondineDefeated && !state.badges.includes('cascade')) state.badges.push('cascade');
+      if (ondine && !ondineDefeated && azuriaBossUnlocked()) {
+        ondine.x = 26; ondine.y = 9; ondine.homeX = 26; ondine.homeY = 9;
+        ondine.dir = 'left';
+        ZONES.azuria_arena.map[9][26] = 3;
+        ZONES.azuria_arena.map[10][26] = 3;
+      }
     } catch (_) {}
   }
 
@@ -1931,6 +1945,10 @@
           b.trainer.defeated = true;
           const wonOndine = b.trainer.id === 't_azu_boss';
           if (wonOndine && !state.badges.includes('cascade')) state.badges.push('cascade');
+          // Sauvegarde immédiatement la victoire et le badge, même sans sauvegarde manuelle.
+          if (wonOndine) {
+            try { localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify(getSaveData())); } catch (_) {}
+          }
           const justUnlockedAzuriaBoss = b.trainer.id === 't_azu_3' && azuriaBossUnlocked();
           if (justUnlockedAzuriaBoss) {
             const boss = getZoneTrainers('azuria_arena').find(t => t.id === 't_azu_boss');
@@ -2466,6 +2484,7 @@
     }
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     for (const tr of getZoneTrainers()) {
+      if (tr.defeated) continue;
       if (tr.id === 't_azu_boss' && !azuriaBossUnlocked()) continue;
       const flip = tr.dir === 'right';
       drawPixelSprite(trainerLook(tr),(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
