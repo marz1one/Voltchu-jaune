@@ -1626,6 +1626,20 @@
   ZONES.secret_cave.map[24][15]=19;
   // Sylvarion est un personnage mobile, pas une tuile fixe.
 
+  // Pokéshops régionaux : un commerce accessible dans chaque région possédant une arène.
+  // Le seuil est une tuile 17 (interaction = ouvrir le menu du Pokéshop).
+  function installRegionalPokeshop(zoneKey, tx, ty) {
+    const map = ZONES[zoneKey].map;
+    for (let y=ty; y<ty+4; y++) for (let x=tx; x<tx+4; x++) map[y][x]=4;
+    map[ty+3][tx+2]=17;
+    map[ty+4][tx+2]=3;
+    map[ty+5][tx+2]=3;
+  }
+  installRegionalPokeshop('cote',3,8);
+  installRegionalPokeshop('desert',3,8);
+  installRegionalPokeshop('jungle',3,8);
+  installRegionalPokeshop('astral',3,8);
+
   // Argenta : les anciennes tuiles 5 étaient dessinées comme du sol mais
   // restaient solides, ce qui bloquait invisiblement le déplacement au nord.
   for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) {
@@ -3257,6 +3271,7 @@
       drawArgentaHouse(camX,camY,5,8,'center');
       drawArgentaHouse(camX,camY,9,8,'shop');
     }
+    if (['cote','desert','jungle','astral'].includes(state.zone)) drawArgentaHouse(camX,camY,3,8,'shop');
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     if (state.zone === 'desert') drawDesertArenaBuilding(camX,camY);
     if(state.zone==='jungle')drawNewArenaBuilding(camX,camY,20,8,'EMERAUDE','#205b35','#43a85d','#a5e8a4');
