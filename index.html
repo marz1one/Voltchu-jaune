@@ -239,6 +239,7 @@
   <div class="sys-btns">
     <button class="sys-btn" id="btnTeam">ÉQUIPE / PC</button>
     <button class="sys-btn" id="btnDex">POKÉDEX</button>
+    <button class="sys-btn" id="btnBadges">BADGES</button>
     <button class="sys-btn" id="btnShop">BOUTIQUE</button>
     <button class="sys-btn" id="btnSave">SAUVEGARDES</button>
     <button class="sys-btn" id="btnReset">RESET</button>
@@ -1414,6 +1415,7 @@
     team: [makeMonster('voltchu', 5)],
     pc: [],
     caughtSpecies: ['voltchu'],
+    badges: [],
     dialog: [],
     battle: null,
     battleCursor: 0,
@@ -1433,6 +1435,7 @@
       zone: state.zone, player: state.player, follower: state.follower,
       balls: state.balls, superBalls: state.superBalls, money: state.money,
       team: state.team, pc: state.pc, caughtSpecies: state.caughtSpecies,
+      badges: state.badges,
       defeatedTrainers: Object.values(TRAINERS).flat().filter(t => t.defeated).map(t => t.id)
     };
   }
@@ -1589,6 +1592,7 @@
           Number.isFinite(m.hp) && Number.isFinite(m.maxHp));
       }
       if (Array.isArray(d.caughtSpecies)) state.caughtSpecies = d.caughtSpecies;
+      if (Array.isArray(d.badges)) state.badges = d.badges.filter(id => id === 'cascade');
       if (Array.isArray(d.defeatedTrainers)) Object.values(TRAINERS).flat().forEach(t => { t.defeated = d.defeatedTrainers.includes(t.id); });
     } catch (_) {}
   }
@@ -1605,6 +1609,7 @@
     state.team = [makeMonster('voltchu', 5)];
     state.pc = [];
     state.caughtSpecies = ['voltchu'];
+    state.badges = [];
     Object.values(TRAINERS).flat().forEach(t => { t.defeated = false; t.x = t.homeX; t.y = t.homeY; });
     state.mode = 'explore';
     closeMenu();
@@ -1924,6 +1929,8 @@
             return;
           }
           b.trainer.defeated = true;
+          const wonOndine = b.trainer.id === 't_azu_boss';
+          if (wonOndine && !state.badges.includes('cascade')) state.badges.push('cascade');
           const justUnlockedAzuriaBoss = b.trainer.id === 't_azu_3' && azuriaBossUnlocked();
           if (justUnlockedAzuriaBoss) {
             const boss = getZoneTrainers('azuria_arena').find(t => t.id === 't_azu_boss');
@@ -1937,9 +1944,11 @@
           }
           const bonus = b.trainer.reward;
           state.money += bonus;
-          b.msg = justUnlockedAzuriaBoss
-            ? `Nora battue ! Ondine apparaît dans l'arène ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
-            : `${b.trainer.name} battu ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`;
+          b.msg = wonOndine
+            ? `ONDINE BATTUE ! BADGE CASCADE OBTENU ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
+            : justUnlockedAzuriaBoss
+              ? `Nora battue ! Ondine apparaît dans l'arène ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
+              : `${b.trainer.name} battu ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`;
           activeTrainer = null;
           setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 1400);
           return;
@@ -2109,6 +2118,23 @@
     menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
   }
 
+
+  function openBadgesMenu() {
+    if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
+    const badgeCatalog = [{id:'cascade',name:'Badge Cascade',leader:'Ondine',desc:'Remis après ta victoire contre la Championne d’Azuria.',symbol:'💧'}];
+    menuOverlay.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b>BADGES (${state.badges.length}/${badgeCatalog.length})</b>
+        <button id="closeMenuBtn" style="background:#fff;border:2px solid #182018;padding:2px 6px;font-weight:bold;cursor:pointer;">X</button>
+      </div>
+      <div style="padding:8px;border:2px solid #182018;background:#e8f4ff;margin-bottom:8px;">Tes récompenses de Champion. Les badges obtenus restent enregistrés dans tes sauvegardes.</div>
+      ${badgeCatalog.map(b => state.badges.includes(b.id)
+        ? `<div class="menu-row" style="background:#dff4ff;"><div><b>${b.symbol} ${b.name}</b><br><small>Championne : ${b.leader}<br>${b.desc}</small></div><b>✔ OBTENU</b></div>`
+        : `<div class="menu-row"><div><b>🔒 ${b.name}</b><br><small>Championne : ${b.leader}<br>${b.desc}</small></div><b>À GAGNER</b></div>`).join('')}
+    `;
+    menuOverlay.classList.add('open');
+    menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
+  }
 
   function openShopMenu() {
     if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
@@ -2608,6 +2634,7 @@
   });
   document.getElementById('btnTeam').addEventListener('click', openTeamMenu);
   document.getElementById('btnDex').addEventListener('click', openDexMenu);
+  document.getElementById('btnBadges').addEventListener('click', openBadgesMenu);
   document.getElementById('btnShop').addEventListener('click', openShopMenu);
   document.getElementById('btnSave').addEventListener('click', openSaveMenu);
   document.getElementById('btnReset').addEventListener('click', resetGame);
