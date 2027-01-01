@@ -1566,6 +1566,24 @@
     name:'Arène d’Élite — Sanctuaire Ultime', lvlRange:[200,200],
     pool:['sylvarion'], exits:{}, map:makeNewArenaMap()
   };
+
+  // Refonte complète du Plateau Astral : place ouverte et accès directs aux deux arènes.
+  ZONES.astral.map = Array.from({length:WORLD_H},(_,y)=>
+    Array.from({length:WORLD_W},(_,x)=>(x===0||y===0||x===WORLD_W-1||y===WORLD_H-1)?4:3)
+  );
+  // Terrasses de cristal décoratives, hors des axes de circulation.
+  for(const [x,y,w,h] of [[3,3,5,4],[22,3,5,4],[3,18,5,4],[22,18,5,4],[10,3,3,3],[16,19,4,3]]){
+    for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)ZONES.astral.map[yy][xx]=15;
+  }
+  // Avenue principale et allées dégagées vers les deux entrées.
+  for(let x=1;x<29;x++)ZONES.astral.map[13][x]=3;
+  for(let y=10;y<25;y++){ZONES.astral.map[y][15]=3;ZONES.astral.map[y][24]=3;}
+  for(let y=7;y<=14;y++)for(let x=10;x<=18;x++)ZONES.astral.map[y][x]=3;
+  for(let y=7;y<=14;y++)for(let x=20;x<=28;x++)ZONES.astral.map[y][x]=3;
+  ZONES.astral.map[13][15]=18;
+  ZONES.astral.map[13][24]=18;
+  ZONES.astral.map[14][15]=3;
+  ZONES.astral.map[14][24]=3;
   for(let y=2;y<24;y++) for(let x=2;x<28;x++) {
     if((x<5||x>25)&&(y<7||y>19)) ZONES.secret_cave.map[y][x]=4;
   }
