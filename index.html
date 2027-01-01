@@ -1775,8 +1775,20 @@
       carve((x+nx)/2,(y+ny)/2); carve(nx,ny);
       visited.add(key(nx,ny)); stack.push([nx,ny]);
     }
-    // Accès aux deux cages d'escalier et à la case d'arrivée après changement d'étage.
-    carve(15,4); carve(15,20); carve(15,21);
+    // Élargissement des couloirs : chaque passage possède au moins
+    // deux cases de largeur, sans ouvrir les bordures extérieures.
+    for(let y=2;y<ROWS-2;y++) {
+      for(let x=2;x<COLS-2;x++) {
+        if(map[y][x]===3) map[y][x+1]=3;
+      }
+    }
+    // Zone de départ dégagée : le joueur peut aller à gauche ou à droite
+    // depuis l'arrivée sans toucher un mur ni déclencher une sortie.
+    for(let y=18;y<=22;y++) for(let x=12;x<=18;x++) map[y][x]=3;
+    // Liaison large entre le départ et le labyrinthe, avec accès aux escaliers.
+    for(let y=4;y<=20;y++) {
+      map[y][14]=3; map[y][15]=3; map[y][16]=3;
+    }
     // Chaque escalier reste accessible : haut = étage suivant, bas = étage précédent.
     map[4][15]=floor<15?18:3;
     map[21][15]=19;
