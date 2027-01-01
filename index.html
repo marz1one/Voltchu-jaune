@@ -2766,13 +2766,12 @@
     }
   }
 
-  let lastBattleDirectionAt=0;
   function pressDirection(dir){
     startMusic();
     if (state.mode === 'battle' && state.battle) {
-      const now=Date.now();
-      if(now-lastBattleDirectionAt<160)return;
-      lastBattleDirectionAt=now;
+      // Stoppe toute répétition démarrée avant l'entrée en combat.
+      // Une pression déclenche donc une seule navigation du curseur.
+      stopDirectionHold();
       const b=state.battle;
       if (b.subMenu === 'moves') {
         const len=getMovesFor(getActiveMonster()).length;
