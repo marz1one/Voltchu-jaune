@@ -1452,7 +1452,7 @@
   ZONES.ruines={name:'Ruines Célestes',lvlRange:[27,32],pool:['fantominus','abrax','magnemix','nocty','crystalin','psykok'],exits:{left:{to:'glacier',x:28,y:13},right:{to:'jungle',x:1,y:13}},map:makeBiomeMap(15,[{x:3,y:3,w:5,h:4,tile:15},{x:20,y:3,w:5,h:4,tile:15},{x:4,y:17,w:5,h:4,tile:15},{x:20,y:17,w:5,h:4,tile:15},{x:9,y:5,w:3,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
   ZONES.jungle={name:'Jungle Émeraude',lvlRange:[30,36],pool:['floravol','feuillou','papilux','parasix','bulbapou','dracofeu','nocty'],exits:{left:{to:'ruines',x:28,y:13},right:{to:'archipel',x:1,y:13}},map:makeBiomeMap(0,[{x:2,y:2,w:5,h:5,tile:9},{x:21,y:2,w:6,h:5,tile:9},{x:2,y:17,w:6,h:5,tile:9},{x:21,y:17,w:6,h:5,tile:9},{x:8,y:4,w:3,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
   ZONES.archipel={name:'Archipel Orageux',lvlRange:[34,40],pool:['aquabulle','tentacool','otaria','voltigre','braisard','magikarp','dracofeu'],exits:{left:{to:'jungle',x:28,y:13},right:{to:'astral',x:1,y:13}},map:makeBiomeMap(11,[{x:2,y:2,w:5,h:4,tile:2},{x:22,y:3,w:5,h:4,tile:2},{x:3,y:18,w:5,h:4,tile:2},{x:21,y:18,w:5,h:4,tile:2},{x:9,y:5,w:4,h:3,tile:15}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
-  ZONES.astral={name:'Plateau Astral',lvlRange:[38,45],pool:['sylvarion','psykok','nocty','crystalin','dracofeu','voltigre','fantominus'],exits:{left:{to:'archipel',x:28,y:13}},map:makeBiomeMap(15,[{x:2,y:2,w:5,h:4,tile:15},{x:22,y:2,w:5,h:4,tile:15},{x:2,y:18,w:5,h:4,tile:15},{x:22,y:18,w:5,h:4,tile:15},{x:9,y:4,w:4,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13})};
+  ZONES.astral={name:'Plateau Astral',lvlRange:[38,45],pool:['psykok','nocty','crystalin','dracofeu','voltigre','fantominus'],exits:{left:{to:'archipel',x:28,y:13}},map:makeBiomeMap(15,[{x:2,y:2,w:5,h:4,tile:15},{x:22,y:2,w:5,h:4,tile:15},{x:2,y:18,w:5,h:4,tile:15},{x:22,y:18,w:5,h:4,tile:15},{x:9,y:4,w:4,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13})};
   ZONES.cote.exits.right = { to:'marais', x:1, y:9 };
   ZONES.cote.map[9][19] = 0;
   ZONES.mont.exits.right = { to:'glacier', x:1, y:9 };
@@ -1573,7 +1573,7 @@
     m[13][2]=3;m[14][2]=19;m[12][2]=3;[7,14,21,26].forEach(x=>m[12][x]=3);return m;
   }
   ZONES.jungle_arena={name:'Arène Émeraude',lvlRange:[34,40],pool:['floravol','feuillou','dracofeu'],exits:{},map:makeNewArenaMap()};
-  ZONES.astral_arena={name:'Arène Astrale',lvlRange:[42,48],pool:['psykok','crystalin','voltigre','sylvarion'],exits:{},map:makeNewArenaMap()};
+  ZONES.astral_arena={name:'Arène Astrale',lvlRange:[42,48],pool:['psykok','crystalin','voltigre'],exits:{},map:makeNewArenaMap()};
   for(let y=8;y<=12;y++)for(let x=20;x<=26;x++)ZONES.jungle.map[y][x]=4; ZONES.jungle.map[13][23]=18;
   for(let y=8;y<=12;y++)for(let x=12;x<=18;x++)ZONES.astral.map[y][x]=4; ZONES.astral.map[13][15]=18;
   ZONES.marais.map[19][24] = 18;
@@ -2381,8 +2381,8 @@
       triggerGrassRustle(nx, ny);
     }
     const offPathEncounterTile = tile !== 3 && (tile === 2 || tile === 0 || tile === 12 || tile === 14);
-    const encounterChance = tile === 2 ? 0.28 : 0.13;
-    if (offPathEncounterTile && state.player.steps - state.lastEncounterStep > 2 && Math.random() < encounterChance) {
+    const encounterChance = tile === 2 ? 0.12 : 0.05;
+    if (offPathEncounterTile && state.player.steps - state.lastEncounterStep > 4 && Math.random() < encounterChance) {
       state.lastEncounterStep = state.player.steps;
       startWildBattle();
       return;
