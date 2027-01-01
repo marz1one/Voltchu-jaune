@@ -951,6 +951,7 @@
 
   // ===== 26 ESPÈCES (6 de base + 20 nouveaux) =====
   const SPECIES = {
+    sylvarion:  { name: 'Sylvarion', type: 'Spectre', hp: 210, atk: 38, def: 34, catchRate: 1, move: 'Racines spectrales' },
     voltchu:    { name: 'Voltchu',    type: 'Élec',    hp: 36, atk: 14, def: 9,  catchRate: 0.45, move: 'Éclair' },
     bulbapou:   { name: 'Bulbapou',   type: 'Plante',  hp: 40, atk: 12, def: 12, catchRate: 0.65, move: 'Fouet' },
     flamix:     { name: 'Flamix',     type: 'Feu',     hp: 38, atk: 15, def: 10, catchRate: 0.60, move: 'Flammèche' },
@@ -1086,6 +1087,8 @@
     };
   }
 
+
+  SPR_MONSTERS.sylvarion = SPR_MONSTERS.nocty || SPR_MONSTERS.voltchu;
 
   const TRAINERS = {
     argenta: [
@@ -1420,6 +1423,18 @@
   ZONES.desert_arena.map[13][2]=3; ZONES.desert_arena.map[14][2]=19;
   ZONES.desert_arena.map[12][7]=3; ZONES.desert_arena.map[12][14]=3;
   ZONES.desert_arena.map[12][21]=3; ZONES.desert_arena.map[12][26]=3;
+
+  // Grotte secrète du Marais Brumeux : accès caché au nord-est.
+  ZONES.marais.map[19][24] = 18;
+  ZONES.secret_cave = {
+    name:'Grotte des Brumes Anciennes', lvlRange:[100,100], pool:['sylvarion'], exits:{},
+    map:Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>(x===0||y===0||x===WORLD_W-1||y===WORLD_H-1)?4:3))
+  };
+  for(let y=2;y<24;y++) for(let x=2;x<28;x++) {
+    if((x<5||x>25)&&(y<7||y>19)) ZONES.secret_cave.map[y][x]=4;
+  }
+  ZONES.secret_cave.map[24][15]=19;
+  ZONES.secret_cave.map[9][15]=20;
 
   // Argenta : les anciennes tuiles 5 étaient dessinées comme du sol mais
   // restaient solides, ce qui bloquait invisiblement le déplacement au nord.
@@ -1911,6 +1926,15 @@
       healCenter();
       return;
     }
+    if (state.zone === 'marais' && tile === 18) {
+      state.zone='secret_cave'; state.player={...state.player,x:15,y:22,dir:'up'};
+      state.follower={x:15,y:23,dir:'up'};
+      showDialog(['Une grotte oubliée se cache sous les marais...','Une présence légendaire sommeille au fond.']); return;
+    }
+    if (state.zone === 'secret_cave' && tile === 19) {
+      state.zone='marais'; state.player={...state.player,x:24,y:20,dir:'down'};
+      state.follower={x:24,y:19,dir:'down'}; showDialog(['Tu ressors de la Grotte des Brumes Anciennes.']); return;
+    }
     if (state.zone === 'desert' && tile === 18) {
       state.zone='desert_arena'; state.player={...state.player,x:2,y:13,dir:'up'};
       state.follower={x:2,y:14,dir:'up'};
@@ -1978,6 +2002,10 @@
         else if (state.zone === 'desert') showDialog(['DÉSERT SOLAIRE', 'Nord: Marais | Est: Volcan']);
         else if (state.zone === 'volcan') showDialog(['ÎLES VOLCANIQUES', 'Ouest: Désert | Nord: Glacier']);
         else showDialog(['GLACIER BORÉAL', 'Sud: Volcan | Ouest: Mont']);
+      } else if (state.zone === 'secret_cave' && tx === 15 && ty === 9 && !state.caughtSpecies.includes('sylvarion')) {
+        const enemy=makeMonster('sylvarion',100);
+        state.battle={enemy,msg:'Sylvarion N.100 protège la grotte !',busy:false,subMenu:'main',moveCursor:0,ballCursor:0,isLegendary:true};
+        state.battleCursor=0;state.mode='battle';beep(180,0.3,'sawtooth',0.08);
       } else if (getTrainerAt(tx, ty)) {
         const tr = getTrainerAt(tx, ty);
         if (tr.defeated) {
@@ -2025,6 +2053,16 @@
 
     setTimeout(() => {
       if (b.enemy.hp <= 0) {
+        if (b.isLegendary) {
+          const captured={...b.enemy,hp:b.enemy.maxHp};
+          registerCaught('sylvarion');
+          if(state.team.length<6) state.team.push(captured); else state.pc.push(captured);
+          b.msg='SYLVARION N.100 VAINCU ET CAPTURÉ !';
+          beep(1200,0.35,'sawtooth',0.08);
+          try { localStorage.setItem('voltchu_gbc_save_v4',JSON.stringify(getSaveData())); } catch(_) {}
+          setTimeout(()=>{state.mode='explore';state.battle=null;},1800);
+          return;
+        }
         const gain = b.enemy.level * 12;
         const reward = b.enemy.level * 35;
         state.money += reward;
@@ -2121,6 +2159,9 @@
   function executeBall(kindIdx) {
     const b = state.battle;
     if (!b || b.busy) return;
+    if (b.isLegendary) {
+      b.msg = 'Il faut vaincre Sylvarion avant de le capturer !'; beep(190,0.12); return;
+    }
     if (b.isTrainer) {
       b.msg = 'Impossible de capturer un monstre de dresseur !';
       beep(190, 0.12);
@@ -2192,6 +2233,7 @@
         setTimeout(enemyTurn, 650);
       }
     } else {
+      if (b.isLegendary) { b.msg='Sylvarion bloque toute fuite !'; beep(190,0.12); return; }
       b.msg = 'Tu prends la fuite !';
       beep(420, 0.07);
       setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 500);
@@ -2681,6 +2723,8 @@
     ctx.restore();
   }
 
+  function drawTileBiomeFloor(x,y) { ctx.fillStyle='#344b3e';ctx.fillRect(x,y,TILE,TILE);ctx.fillStyle='#526c50';ctx.fillRect(x+2,y+3,4,2);ctx.fillRect(x+10,y+11,4,2);ctx.fillStyle='#26382e';ctx.fillRect(x+6,y+7,3,2); }
+
   function drawExplore() {
     const map = getMap();
     const camX=Math.max(0,Math.min(COLS-20,state.player.x-10));
@@ -2703,6 +2747,7 @@
         else if(t===17){drawTileCheckered(x,y);ctx.fillStyle=P.K;ctx.fillRect(x+1,y+2,14,12);ctx.fillStyle=P.B;ctx.fillRect(x+2,y+3,12,5);ctx.fillStyle=P.R;ctx.fillRect(x+2,y+8,12,5);ctx.fillStyle=P.W;ctx.font='bold 7px monospace';ctx.fillText('SHOP',x+2,y+12);}
         else if(t===18){drawTileGround(x,y);}
         else if(t===19){drawTileCheckered(x,y);ctx.fillStyle='#174e88';ctx.fillRect(x+2,y+1,12,14);ctx.fillStyle='#65d9ff';ctx.fillRect(x+4,y+3,8,11);}
+        else if(t===20){drawTileBiomeFloor(x,y);drawPixelSprite(SPR_MONSTERS.sylvarion,x,y,1);}
         else if (t >= 11 && t <= 15) drawBiomeTile(x, y, t);
       }
     }
