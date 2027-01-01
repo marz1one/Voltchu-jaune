@@ -1599,7 +1599,7 @@
 
   function getTrainerAt(x, y, zoneKey = state.zone) {
     return getZoneTrainers(zoneKey).find(t => t.x === x && t.y === y &&
-      !(zoneKey === 'azuria_arena' && t.id === 't_azu_boss' && !azuriaBossUnlocked())) || null;
+      !(t.id === 't_azu_boss' && !azuriaBossUnlocked())) || null;
   }
 
   function startTrainerBattle(trainer) {
@@ -1839,7 +1839,17 @@
             return;
           }
           b.trainer.defeated = true;
-          const justUnlockedAzuriaBoss = state.zone === 'azuria_arena' && b.trainer.id === 't_azu_3' && azuriaBossUnlocked();
+          const justUnlockedAzuriaBoss = b.trainer.id === 't_azu_3' && azuriaBossUnlocked();
+          if (justUnlockedAzuriaBoss) {
+            const boss = getZoneTrainers('azuria_arena').find(t => t.id === 't_azu_boss');
+            if (boss) {
+              // Place Ondine sur une case libre et accessible, juste derrière l'allée centrale.
+              boss.x = 26; boss.y = 9; boss.homeX = 26; boss.homeY = 9;
+              boss.dir = 'left'; boss.defeated = false;
+              ZONES.azuria_arena.map[10][26] = 3;
+              ZONES.azuria_arena.map[9][26] = 3;
+            }
+          }
           const bonus = b.trainer.reward;
           state.money += bonus;
           b.msg = justUnlockedAzuriaBoss
@@ -2345,7 +2355,7 @@
     }
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     for (const tr of getZoneTrainers()) {
-      if (state.zone === 'azuria_arena' && tr.id === 't_azu_boss' && !azuriaBossUnlocked()) continue;
+      if (tr.id === 't_azu_boss' && !azuriaBossUnlocked()) continue;
       const flip = tr.dir === 'right';
       drawPixelSprite(SPR_NPC,(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
       if (!tr.defeated) {
