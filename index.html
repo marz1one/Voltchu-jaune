@@ -1417,10 +1417,16 @@
   };
 
   // Connexion de la nouvelle région glacée au Mont Sélénite.
+
+  ZONES.ruines={name:'Ruines Célestes',lvlRange:[27,32],pool:['fantominus','abrax','magnemix','nocty','crystalin','psykok'],exits:{left:{to:'glacier',x:28,y:13},right:{to:'jungle',x:1,y:13}},map:makeBiomeMap(15,[{x:3,y:3,w:5,h:4,tile:15},{x:20,y:3,w:5,h:4,tile:15},{x:4,y:17,w:5,h:4,tile:15},{x:20,y:17,w:5,h:4,tile:15},{x:9,y:5,w:3,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
+  ZONES.jungle={name:'Jungle Émeraude',lvlRange:[30,36],pool:['floravol','feuillou','papilux','parasix','bulbapou','dracofeu','nocty'],exits:{left:{to:'ruines',x:28,y:13},right:{to:'archipel',x:1,y:13}},map:makeBiomeMap(0,[{x:2,y:2,w:5,h:5,tile:9},{x:21,y:2,w:6,h:5,tile:9},{x:2,y:17,w:6,h:5,tile:9},{x:21,y:17,w:6,h:5,tile:9},{x:8,y:4,w:3,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
+  ZONES.archipel={name:'Archipel Orageux',lvlRange:[34,40],pool:['aquabulle','tentacool','otaria','voltigre','braisard','magikarp','dracofeu'],exits:{left:{to:'jungle',x:28,y:13},right:{to:'astral',x:1,y:13}},map:makeBiomeMap(11,[{x:2,y:2,w:5,h:4,tile:2},{x:22,y:3,w:5,h:4,tile:2},{x:3,y:18,w:5,h:4,tile:2},{x:21,y:18,w:5,h:4,tile:2},{x:9,y:5,w:4,h:3,tile:15}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13,right:13})};
+  ZONES.astral={name:'Plateau Astral',lvlRange:[38,45],pool:['sylvarion','psykok','nocty','crystalin','dracofeu','voltigre','fantominus'],exits:{left:{to:'archipel',x:28,y:13}},map:makeBiomeMap(15,[{x:2,y:2,w:5,h:4,tile:15},{x:22,y:2,w:5,h:4,tile:15},{x:2,y:18,w:5,h:4,tile:15},{x:22,y:18,w:5,h:4,tile:15},{x:9,y:4,w:4,h:3,tile:2}],[[8,1,3,24],[1,11,28,3],[8,23,3,2]],{left:13})};
   ZONES.cote.exits.right = { to:'marais', x:1, y:9 };
   ZONES.cote.map[9][19] = 0;
   ZONES.mont.exits.right = { to:'glacier', x:1, y:9 };
   ZONES.mont.map[9][19] = 0;
+  ZONES.glacier.exits.right={to:'ruines',x:1,y:13}; ZONES.glacier.map[13][29]=0;
 
 
   // Grandes cartes 30x26 avec caméra centrée sur le joueur.
@@ -1445,6 +1451,29 @@
     zone.map=expanded;
   }
   for(const group of Object.values(TRAINERS)) for(const t of group) {t.x+=MAP_OX;t.y+=MAP_OY;t.homeX+=MAP_OX;t.homeY+=MAP_OY;}
+
+  TRAINERS.ruines=[
+    {id:'t_ru_1',name:'Archéologue Iris',x:9,y:10,homeX:9,homeY:10,dir:'right',range:2,sight:5,reward:1800,defeated:false,moveTimer:0,team:[makeMonster('fantominus',28),makeMonster('abrax',29)]},
+    {id:'t_ru_2',name:'Gardien Noé',x:21,y:18,homeX:21,homeY:18,dir:'left',range:2,sight:5,reward:1950,defeated:false,moveTimer:0,team:[makeMonster('crystalin',30),makeMonster('magnemix',31)]}];
+  TRAINERS.jungle=[
+    {id:'t_jg_1',name:'Ranger Lila',x:8,y:16,homeX:8,homeY:16,dir:'right',range:2,sight:5,reward:2200,defeated:false,moveTimer:0,team:[makeMonster('floravol',32),makeMonster('feuillou',33)]},
+    {id:'t_jg_2',name:'Dresseur Sohan',x:17,y:7,homeX:17,homeY:7,dir:'down',range:2,sight:5,reward:2350,defeated:false,moveTimer:0,team:[makeMonster('papilux',34),makeMonster('dracofeu',35)]}];
+  TRAINERS.archipel=[
+    {id:'t_ar_1',name:'Marin Esteban',x:8,y:17,homeX:8,homeY:17,dir:'right',range:2,sight:5,reward:2600,defeated:false,moveTimer:0,team:[makeMonster('aquabulle',36),makeMonster('tentacool',37)]},
+    {id:'t_ar_2',name:'Surfeuse Maïa',x:21,y:8,homeX:21,homeY:8,dir:'down',range:2,sight:5,reward:2750,defeated:false,moveTimer:0,team:[makeMonster('otaria',38),makeMonster('voltigre',39)]}];
+  TRAINERS.astral=[
+    {id:'t_as_1',name:'Mystique Elian',x:8,y:17,homeX:8,homeY:17,dir:'right',range:2,sight:5,reward:3000,defeated:false,moveTimer:0,team:[makeMonster('psykok',40),makeMonster('nocty',41)]},
+    {id:'t_as_2',name:'Veilleur Solal',x:21,y:8,homeX:21,homeY:8,dir:'down',range:2,sight:5,reward:3200,defeated:false,moveTimer:0,team:[makeMonster('crystalin',42),makeMonster('dracofeu',43)]}];
+  TRAINERS.jungle_arena=[
+    {id:'t_jga_1',name:'Apprenti Eden',x:7,y:15,homeX:7,homeY:15,dir:'down',range:0,sight:0,reward:2600,defeated:false,moveTimer:0,team:[makeMonster('feuillou',34),makeMonster('floravol',35)]},
+    {id:'t_jga_2',name:'Dresseuse Alba',x:14,y:15,homeX:14,homeY:15,dir:'down',range:0,sight:0,reward:2800,defeated:false,moveTimer:0,team:[makeMonster('papilux',36),makeMonster('dracofeu',36)]},
+    {id:'t_jga_3',name:'Protecteur Ilyes',x:21,y:15,homeX:21,homeY:15,dir:'down',range:0,sight:0,reward:3000,defeated:false,moveTimer:0,team:[makeMonster('floravol',37),makeMonster('feuillou',38)]},
+    {id:'t_jga_boss',name:'Championne Flora',x:26,y:15,homeX:26,homeY:15,dir:'down',range:0,sight:0,reward:4800,defeated:false,moveTimer:0,team:[makeMonster('floravol',39),makeMonster('dracofeu',40),makeMonster('feuillou',41)]}];
+  TRAINERS.astral_arena=[
+    {id:'t_asa_1',name:'Éclaireur Nils',x:7,y:15,homeX:7,homeY:15,dir:'down',range:0,sight:0,reward:3400,defeated:false,moveTimer:0,team:[makeMonster('psykok',42),makeMonster('nocty',43)]},
+    {id:'t_asa_2',name:'Gardienne Lyra',x:14,y:15,homeX:14,homeY:15,dir:'down',range:0,sight:0,reward:3600,defeated:false,moveTimer:0,team:[makeMonster('crystalin',44),makeMonster('fantominus',44)]},
+    {id:'t_asa_3',name:'Maître Elio',x:21,y:15,homeX:21,homeY:15,dir:'down',range:0,sight:0,reward:3800,defeated:false,moveTimer:0,team:[makeMonster('voltigre',45),makeMonster('dracofeu',46)]},
+    {id:'t_asa_boss',name:'Champion Orion',x:26,y:15,homeX:26,homeY:15,dir:'down',range:0,sight:0,reward:6000,defeated:false,moveTimer:0,team:[makeMonster('psykok',47),makeMonster('voltigre',48),makeMonster('sylvarion',50)]}];
   // Arène d'Azuria : bâtiment imposant avec une seule entrée accessible.
   for (let y=9;y<=13;y++) for (let x=12;x<=18;x++) ZONES.cote.map[y][x]=4;
   ZONES.cote.map[13][15] = 18;
@@ -1483,6 +1512,16 @@
   ZONES.desert_arena.map[12][21]=3; ZONES.desert_arena.map[12][26]=3;
 
   // Grotte secrète du Marais Brumeux : accès caché au nord-est.
+
+  function makeNewArenaMap(){
+    const m=Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>(x===0||y===0||x===WORLD_W-1||y===WORLD_H-1)?4:3));
+    for(let x=4;x<27;x++){m[10][x]=4;m[11][x]=4;} for(let x=4;x<28;x++)m[12][x]=3;
+    m[13][2]=3;m[14][2]=19;m[12][2]=3;[7,14,21,26].forEach(x=>m[12][x]=3);return m;
+  }
+  ZONES.jungle_arena={name:'Arène Émeraude',lvlRange:[34,40],pool:['floravol','feuillou','dracofeu'],exits:{},map:makeNewArenaMap()};
+  ZONES.astral_arena={name:'Arène Astrale',lvlRange:[42,48],pool:['psykok','crystalin','voltigre','sylvarion'],exits:{},map:makeNewArenaMap()};
+  for(let y=8;y<=12;y++)for(let x=20;x<=26;x++)ZONES.jungle.map[y][x]=4; ZONES.jungle.map[13][23]=18;
+  for(let y=8;y<=12;y++)for(let x=12;x<=18;x++)ZONES.astral.map[y][x]=4; ZONES.astral.map[13][15]=18;
   ZONES.marais.map[19][24] = 18;
   ZONES.secret_cave = {
     name:'Grotte des Brumes Anciennes', lvlRange:[100,100], pool:['sylvarion'], exits:{},
@@ -1750,7 +1789,7 @@
           Number.isFinite(m.hp) && Number.isFinite(m.maxHp));
       }
       if (Array.isArray(d.caughtSpecies)) state.caughtSpecies = d.caughtSpecies;
-      if (Array.isArray(d.badges)) state.badges = d.badges.filter(id => ['cascade','solaire'].includes(id));
+      if (Array.isArray(d.badges)) state.badges = d.badges.filter(id => ['cascade','solaire','emeraude','astral'].includes(id));
       if (Array.isArray(d.defeatedTrainers)) Object.values(TRAINERS).flat().forEach(t => { t.defeated = d.defeatedTrainers.includes(t.id); });
 
       // Réconcilie la progression d'Azuria lors du chargement :
@@ -1873,10 +1912,17 @@
     return ['t_dar_1','t_dar_2','t_dar_3'].every(id=>trainers.find(t=>t.id===id)?.defeated===true);
   }
 
+  function newArenaBossUnlocked(arenaKey) {
+    const ids=arenaKey==='jungle_arena'?['t_jga_1','t_jga_2','t_jga_3']:['t_asa_1','t_asa_2','t_asa_3'];
+    const trainers=getZoneTrainers(arenaKey);
+    return ids.every(id=>trainers.find(t=>t.id===id)?.defeated===true);
+  }
   function getTrainerAt(x, y, zoneKey = state.zone) {
     return getZoneTrainers(zoneKey).find(t => t.x === x && t.y === y &&
       !(t.id === 't_azu_boss' && !azuriaBossUnlocked()) &&
-      !(t.id === 't_dar_boss' && !desertBossUnlocked())) || null;
+      !(t.id === 't_dar_boss' && !desertBossUnlocked()) &&
+      !(t.id === 't_jga_boss' && !newArenaBossUnlocked('jungle_arena')) &&
+      !(t.id === 't_asa_boss' && !newArenaBossUnlocked('astral_arena'))) || null;
   }
 
   function startTrainerBattle(trainer) {
@@ -2022,6 +2068,16 @@
     if (state.zone === 'secret_cave' && tile === 19) {
       state.zone='marais'; state.player={...state.player,x:24,y:20,dir:'down'};
       state.follower={x:24,y:19,dir:'down'}; showDialog(['Tu ressors de la Grotte des Brumes Anciennes.']); return;
+    }
+    const arenaEntry={jungle:'jungle_arena',astral:'astral_arena'};
+    if(tile===18&&arenaEntry[state.zone]){
+      state.zone=arenaEntry[state.zone];state.player={...state.player,x:2,y:22,dir:'up'};
+      state.follower={x:2,y:23,dir:'up'};showDialog([getZone().name,'Trois dresseurs puis le Champion !']);return;
+    }
+    const arenaExit={jungle_arena:{zone:'jungle',x:23,y:14},astral_arena:{zone:'astral',x:15,y:14}};
+    if(tile===19&&arenaExit[state.zone]){
+      const out=arenaExit[state.zone];state.zone=out.zone;state.player={...state.player,x:out.x,y:out.y,dir:'down'};
+      state.follower={x:out.x,y:out.y-1,dir:'down'};showDialog(['Tu quittes l’arène.']);return;
     }
     if (state.zone === 'desert' && tile === 18) {
       state.zone='desert_arena'; state.player={...state.player,x:2,y:13,dir:'up'};
@@ -2218,10 +2274,14 @@
           b.trainer.defeated = true;
           const wonOndine = b.trainer.id === 't_azu_boss';
           const wonRayan = b.trainer.id === 't_dar_boss';
+          const wonFlora = b.trainer.id === 't_jga_boss';
+          const wonOrion = b.trainer.id === 't_asa_boss';
           if (wonOndine && !state.badges.includes('cascade')) state.badges.push('cascade');
           if (wonRayan && !state.badges.includes('solaire')) state.badges.push('solaire');
+          if (wonFlora && !state.badges.includes('emeraude')) state.badges.push('emeraude');
+          if (wonOrion && !state.badges.includes('astral')) state.badges.push('astral');
           // Sauvegarde immédiatement la victoire et le badge, même sans sauvegarde manuelle.
-          if (wonOndine || wonRayan) {
+          if (wonOndine || wonRayan || wonFlora || wonOrion) {
             try { localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify(getSaveData())); } catch (_) {}
           }
           const justUnlockedAzuriaBoss = b.trainer.id === 't_azu_3' && azuriaBossUnlocked();
@@ -2249,6 +2309,8 @@
               ? `RAYAN BATTU ! BADGE SOLAIRE OBTENU ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
               : justUnlockedDesertBoss
                 ? `Noham battu ! Rayan apparaît dans l'arène ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
+              : wonFlora ? `FLORA BATTUE ! BADGE ÉMERAUDE OBTENU ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
+              : wonOrion ? `ORION BATTU ! BADGE ASTRAL OBTENU ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
                 : justUnlockedAzuriaBoss
                   ? `Nora battue ! Ondine apparaît dans l'arène ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
               : `${b.trainer.name} battu ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`;
@@ -2430,7 +2492,9 @@
     if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
     const badgeCatalog = [
       {id:'cascade',name:'Badge Cascade',leader:'Ondine',desc:'Remis après ta victoire contre la Championne d’Azuria.',symbol:'💧'},
-      {id:'solaire',name:'Badge Solaire',leader:'Rayan',desc:'Remis après ta victoire contre le Champion du Désert Solaire.',symbol:'☀️'}
+      {id:'solaire',name:'Badge Solaire',leader:'Rayan',desc:'Remis après ta victoire contre le Champion du Désert Solaire.',symbol:'☀️'},
+      {id:'emeraude',name:'Badge Émeraude',leader:'Flora',desc:'Remis après ta victoire dans l’Arène Émeraude.',symbol:'🌿'},
+      {id:'astral',name:'Badge Astral',leader:'Orion',desc:'Remis après ta victoire dans l’Arène Astrale.',symbol:'✦'}
     ];
     menuOverlay.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -2784,6 +2848,18 @@
   }
 
   // Façades de maisons à Argenta : coordonnées monde, stables avec la caméra.
+  function drawNewArenaBuilding(camX,camY,tx,ty,label,dark,mid,light){
+    const x=(tx-camX)*TILE,y=(ty-camY)*TILE,w=7*TILE,h=5*TILE;
+    ctx.fillStyle=dark;ctx.fillRect(x+4,y+7,w,h);ctx.fillStyle=mid;ctx.fillRect(x,y+3,w,h-3);
+    ctx.fillStyle=dark;ctx.fillRect(x+7,y,w-14,16);ctx.fillStyle=light;ctx.fillRect(x+12,y+10,w-24,4);
+    ctx.fillStyle=dark;ctx.fillRect(x+3,y+19,w-6,5);ctx.fillStyle=light;ctx.fillRect(x+6,y+21,w-12,2);
+    for(const wx of [x+17,x+w-38]){ctx.fillStyle=dark;ctx.fillRect(wx,y+28,20,23);ctx.fillStyle=light;ctx.fillRect(wx+3,y+31,14,17);ctx.fillStyle=mid;ctx.fillRect(wx+9,y+31,2,17);}
+    ctx.fillStyle=dark;ctx.fillRect(x+31,y+25,50,18);ctx.fillStyle=light;ctx.fillRect(x+33,y+27,46,14);
+    ctx.fillStyle=dark;ctx.font='bold 7px monospace';ctx.fillText(label,x+36,y+37);
+    const dx=x+3*TILE,dy=y+4*TILE-13;ctx.fillStyle=dark;ctx.fillRect(dx-3,dy-3,22,32);ctx.fillStyle=mid;ctx.fillRect(dx,dy,16,29);ctx.fillStyle=light;ctx.fillRect(dx+3,dy+3,10,22);
+    ctx.fillStyle=dark;ctx.fillRect(dx+11,dy+15,2,2);ctx.fillRect(dx-8,y+h-4,32,5);
+  }
+
   function drawArgentaHouse(camX,camY,tx,ty,kind) {
     const x=(tx-camX)*TILE, y=(ty-camY)*TILE, w=4*TILE, h=4*TILE;
     const roof=kind==='center'?'#d85c68':'#3979b5';
@@ -2886,11 +2962,15 @@
     }
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     if (state.zone === 'desert') drawDesertArenaBuilding(camX,camY);
+    if(state.zone==='jungle')drawNewArenaBuilding(camX,camY,20,8,'EMERAUDE','#205b35','#43a85d','#a5e8a4');
+    if(state.zone==='astral')drawNewArenaBuilding(camX,camY,12,8,'ASTRAL','#30265f','#7556b5','#d7c6ff');
     for (const tr of getZoneTrainers()) {
       // Les dresseurs, y compris Ondine, restent visibles après leur défaite.
       // Ondine apparaît dès que les trois dresseurs de l'arène sont vaincus.
       if (tr.id === 't_azu_boss' && !azuriaBossUnlocked() && !tr.defeated) continue;
       if (tr.id === 't_dar_boss' && !desertBossUnlocked() && !tr.defeated) continue;
+      if (tr.id === 't_jga_boss' && !newArenaBossUnlocked('jungle_arena') && !tr.defeated) continue;
+      if (tr.id === 't_asa_boss' && !newArenaBossUnlocked('astral_arena') && !tr.defeated) continue;
       const flip = tr.dir === 'right';
       drawPixelSprite(trainerLook(tr),(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
       if (!tr.defeated) {
