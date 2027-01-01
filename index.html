@@ -2823,13 +2823,49 @@
     ctx.restore();
   }
 
+  function battlePixelShade(hex, amount) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = Math.max(0, Math.min(255, ((n >> 16) & 255) + amount));
+    const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amount));
+    const b = Math.max(0, Math.min(255, (n & 255) + amount));
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
+  function drawBattlePixelArt(sprite, x, y, scale, flipX) {
+    const rows = sprite.length, cols = sprite[0].length;
+    const at = (r,c) => {
+      if (r < 0 || c < 0 || r >= rows || c >= cols) return '.';
+      return sprite[r][flipX ? cols - 1 - c : c];
+    };
+    // Contour externe sombre dessiné derrière la silhouette.
+    for (let r=0;r<rows;r++) for (let c=0;c<cols;c++) {
+      if (at(r,c)==='.' || at(r,c)===' ') continue;
+      const edge = [[-1,0],[1,0],[0,-1],[0,1]].some(([dr,dc])=>at(r+dr,c+dc)==='.' || at(r+dr,c+dc)===' ');
+      if (edge) {
+        ctx.fillStyle = '#182018';
+        ctx.fillRect(x+c*scale-1,y+r*scale+1,scale+2,scale+2);
+      }
+    }
+    for (let r=0;r<rows;r++) for (let c=0;c<cols;c++) {
+      const ch=at(r,c), color=P[ch];
+      if (!color) continue;
+      const px=x+c*scale, py=y+r*scale;
+      ctx.fillStyle=battlePixelShade(color,-32);
+      ctx.fillRect(px,py,scale,scale);
+      ctx.fillStyle=color;
+      ctx.fillRect(px,py,scale-1,scale-1);
+      if (ch!=='K' && ch!=='D') {
+        ctx.fillStyle=battlePixelShade(color,30);
+        ctx.fillRect(px+1,py+1,Math.max(1,scale-3),1);
+      }
+    }
+  }
+
   function drawBattleMonster(sprite, x, y, scale, flipX, phase) {
-    // Style rétro net : aucun halo, aucun filtre, contours pixelisés conservés.
     const bob = Math.sin(Date.now() / 520 + phase) * 1.2;
-    const w = sprite[0].length * scale;
-    const h = sprite.length * scale;
+    const w = sprite[0].length * scale, h = sprite.length * scale;
     ctx.save();
-    ctx.globalAlpha = 0.18;
+    ctx.globalAlpha = 0.2;
     ctx.fillStyle = '#28302a';
     ctx.beginPath();
     ctx.ellipse(x + w / 2, y + h + 5, w * 0.38, 5, 0, 0, Math.PI * 2);
@@ -2837,7 +2873,7 @@
     ctx.restore();
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    drawPixelSprite(sprite, Math.round(x), Math.round(y + bob), scale, flipX);
+    drawBattlePixelArt(sprite, Math.round(x), Math.round(y + bob), scale, flipX);
     ctx.restore();
   }
 
