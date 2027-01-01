@@ -2518,6 +2518,60 @@
     }
   }
 
+  // Tableau d'efficacité des types : les avantages et résistances s'appliquent
+  // aussi bien aux attaques du joueur qu'à celles des Pokémon sauvages.
+  const TYPE_STRONG_AGAINST = {
+    'Eau': ['Feu','Sol','Roche'],
+    'Feu': ['Plante','Glace','Insecte'],
+    'Plante': ['Eau','Sol','Roche'],
+    'Élec': ['Eau','Vol'],
+    'Glace': ['Plante','Sol','Vol','Dragon'],
+    'Combat': ['Normal','Glace','Roche','Ténèbres'],
+    'Sol': ['Feu','Élec','Poison','Roche'],
+    'Vol': ['Plante','Combat','Insecte'],
+    'Psy': ['Combat','Poison'],
+    'Spectre': ['Psy','Spectre'],
+    'Ténèbres': ['Psy','Spectre'],
+    'Dragon': ['Dragon'],
+    'Roche': ['Feu','Glace','Vol','Insecte'],
+    'Insecte': ['Plante','Psy','Ténèbres'],
+    'Poison': ['Plante','Fée'],
+    'Fée': ['Combat','Dragon','Ténèbres']
+  };
+  const TYPE_WEAK_AGAINST = {
+    'Eau': ['Plante','Élec'],
+    'Feu': ['Eau','Sol','Roche'],
+    'Plante': ['Feu','Glace','Poison','Vol','Insecte'],
+    'Élec': ['Sol'],
+    'Glace': ['Feu','Combat','Roche'],
+    'Combat': ['Vol','Psy','Fée'],
+    'Sol': ['Eau','Plante','Glace'],
+    'Vol': ['Élec','Glace','Roche'],
+    'Psy': ['Insecte','Spectre','Ténèbres'],
+    'Spectre': ['Spectre','Ténèbres'],
+    'Ténèbres': ['Combat','Insecte','Fée'],
+    'Dragon': ['Glace','Dragon','Fée'],
+    'Roche': ['Eau','Plante','Combat','Sol'],
+    'Insecte': ['Feu','Vol','Roche'],
+    'Poison': ['Sol','Psy'],
+    'Fée': ['Poison']
+  };
+  function getTypeMultiplier(attackType, defenderType) {
+    if (!attackType || !defenderType) return 1;
+    if (attackType === 'Élec' && defenderType === 'Sol') return 0;
+    if (attackType === 'Normal' && defenderType === 'Spectre') return 0;
+    if (attackType === 'Combat' && defenderType === 'Spectre') return 0;
+    if ((TYPE_STRONG_AGAINST[attackType] || []).includes(defenderType)) return 1.8;
+    if ((TYPE_WEAK_AGAINST[attackType] || []).includes(defenderType)) return 0.6;
+    return 1;
+  }
+  function getEffectivenessText(multiplier) {
+    if (multiplier === 0) return ' Aucun effet !';
+    if (multiplier > 1) return ' C’est super efficace !';
+    if (multiplier < 1) return ' Ce n’est pas très efficace…';
+    return '';
+  }
+
   function executeMove(moveIdx) {
     const b = state.battle;
     if (!b || b.busy) return;
@@ -2526,9 +2580,11 @@
     const mv = moves[moveIdx] || moves[0];
     b.subMenu = 'main';
     b.busy = true;
-    const dmg = Math.max(4, Math.round((playerMon.atk * mv.pwr - b.enemy.def * 0.6) * (0.85 + Math.random() * 0.3)));
+    const effectiveness = getTypeMultiplier(playerMon.type, b.enemy.type);
+    const rawDamage = (playerMon.atk * mv.pwr - b.enemy.def * 0.6) * (0.85 + Math.random() * 0.3);
+    const dmg = effectiveness === 0 ? 0 : Math.max(4, Math.round(rawDamage * effectiveness));
     b.enemy.hp = Math.max(0, b.enemy.hp - dmg);
-    b.msg = `${playerMon.name}: ${mv.name} (-${dmg})!`;
+    b.msg = `${playerMon.name}: ${mv.name} (-${dmg})!${getEffectivenessText(effectiveness)}`;
     beep(600 + moveIdx * 120, 0.09);
 
     setTimeout(() => {
@@ -2774,9 +2830,11 @@
     const b = state.battle;
     if (!b) return;
     const playerMon = getActiveMonster();
-    const dmg = Math.max(3, Math.round((b.enemy.atk * 1.2 - playerMon.def * 0.6) * (0.85 + Math.random() * 0.3)));
+    const effectiveness = getTypeMultiplier(b.enemy.type, playerMon.type);
+    const rawDamage = (b.enemy.atk * 1.2 - playerMon.def * 0.6) * (0.85 + Math.random() * 0.3);
+    const dmg = effectiveness === 0 ? 0 : Math.max(3, Math.round(rawDamage * effectiveness));
     playerMon.hp = Math.max(0, playerMon.hp - dmg);
-    b.msg = `${b.enemy.name} attaque (-${dmg}) !`;
+    b.msg = `${b.enemy.name} attaque (-${dmg}) !${getEffectivenessText(effectiveness)}`;
     beep(230, 0.1, 'sawtooth', 0.05);
     setTimeout(() => {
       if (state.team.every(m => m.hp <= 0)) {
