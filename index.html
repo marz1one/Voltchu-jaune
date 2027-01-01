@@ -451,6 +451,10 @@
   function trainerLook(tr) {
     const id = tr.id;
     if (id === 't_azu_boss') return TRAINER_LOOKS.ondine;
+    if (id === 't_dar_boss') return recolorTrainer(TRAINER_LOOKS.ondine,[['B','O'],['C','O'],['S','G']]);
+    if (id === 't_dar_1') return recolorTrainer(TRAINER_LOOKS.arena,[['R','O'],['C','O']]);
+    if (id === 't_dar_2') return recolorTrainer(TRAINER_LOOKS.arena,[['R','G'],['C','O']]);
+    if (id === 't_dar_3') return recolorTrainer(TRAINER_LOOKS.hiker,[['G','O'],['B','R']]);
     if (id === 't_azu_1') return TRAINER_LOOKS.arena;
     if (id === 't_azu_2') return recolorTrainer(TRAINER_LOOKS.arena,[['R','O'],['C','L']]);
     if (id === 't_azu_3') return recolorTrainer(TRAINER_LOOKS.arena,[['R','G'],['C','B']]);
@@ -1105,6 +1109,12 @@
       { id:'t_glc_1', name:'Alpiniste Maë', x:15, y:9, homeX:15, homeY:9, dir:'left', range:1, sight:5, reward:1250, defeated:false, moveTimer:0,
         team:[makeMonster('crystalin',25),makeMonster('vol tigre'.replace(' ',''),26)] }
     ],
+    desert_arena: [
+      {id:'t_dar_1',name:'Apprenti Sami',x:7,y:11,homeX:7,homeY:11,dir:'down',range:0,sight:0,reward:1500,defeated:false,moveTimer:0,team:[makeMonster('rocroc',20),makeMonster('sablex',21)]},
+      {id:'t_dar_2',name:'Dresseuse Jade',x:14,y:11,homeX:14,homeY:11,dir:'down',range:0,sight:0,reward:1700,defeated:false,moveTimer:0,team:[makeMonster('dracofeu',22),makeMonster('machoc',22)]},
+      {id:'t_dar_3',name:'Garde du désert Noham',x:21,y:11,homeX:21,homeY:11,dir:'down',range:0,sight:0,reward:1900,defeated:false,moveTimer:0,team:[makeMonster('sablex',23),makeMonster('rocroc',24)]},
+      {id:'t_dar_boss',name:'Champion Rayan',x:26,y:11,homeX:26,homeY:11,dir:'down',range:0,sight:0,reward:3200,defeated:false,moveTimer:0,team:[makeMonster('rocroc',25),makeMonster('dracofeu',26),makeMonster('sablex',27)]}
+    ],
     azuria_arena: [
       {id:'t_azu_1',name:'Apprentie Lina',x:7,y:11,homeX:7,homeY:11,dir:'down',range:0,sight:0,reward:900,defeated:false,moveTimer:0,team:[makeMonster('ptitard',14),makeMonster('tentacool',15)]},
       {id:'t_azu_2',name:'Dresseur Milo',x:14,y:11,homeX:14,homeY:11,dir:'down',range:0,sight:0,reward:1100,defeated:false,moveTimer:0,team:[makeMonster('magnemix',16),makeMonster('psykok',17)]},
@@ -1380,6 +1390,22 @@
   ZONES.azuria_arena.map[12][7]=3; ZONES.azuria_arena.map[12][14]=3;
   ZONES.azuria_arena.map[12][21]=3; ZONES.azuria_arena.map[12][26]=3;
 
+  // Deuxième arène : même plan et même parcours de défis qu'Azuria,
+  // installée au cœur du Désert Solaire avec une façade dorée.
+  for (let y=9;y<=13;y++) for (let x=12;x<=18;x++) ZONES.desert.map[y][x]=4;
+  ZONES.desert.map[13][15]=18;
+  ZONES.desert_arena = {
+    name:'Arène du Désert Solaire',lvlRange:[20,27],
+    pool:['rocroc','sablex','dracofeu','machoc'], exits:{},
+    map:Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>(x===0||y===0||x===WORLD_W-1||y===WORLD_H-1)?4:3))
+  };
+  for (let x=2;x<28;x++) ZONES.desert_arena.map[14][x]=3;
+  for (let x=4;x<27;x++) { ZONES.desert_arena.map[10][x]=4; ZONES.desert_arena.map[11][x]=4; }
+  for (let x=4;x<28;x++) ZONES.desert_arena.map[12][x]=3;
+  ZONES.desert_arena.map[13][2]=3; ZONES.desert_arena.map[14][2]=19;
+  ZONES.desert_arena.map[12][7]=3; ZONES.desert_arena.map[12][14]=3;
+  ZONES.desert_arena.map[12][21]=3; ZONES.desert_arena.map[12][26]=3;
+
   // Argenta : les anciennes tuiles 5 étaient dessinées comme du sol mais
   // restaient solides, ce qui bloquait invisiblement le déplacement au nord.
   for (let y=0;y<ROWS;y++) for (let x=0;x<COLS;x++) {
@@ -1592,7 +1618,7 @@
           Number.isFinite(m.hp) && Number.isFinite(m.maxHp));
       }
       if (Array.isArray(d.caughtSpecies)) state.caughtSpecies = d.caughtSpecies;
-      if (Array.isArray(d.badges)) state.badges = d.badges.filter(id => id === 'cascade');
+      if (Array.isArray(d.badges)) state.badges = d.badges.filter(id => ['cascade','solaire'].includes(id));
       if (Array.isArray(d.defeatedTrainers)) Object.values(TRAINERS).flat().forEach(t => { t.defeated = d.defeatedTrainers.includes(t.id); });
 
       // Réconcilie la progression d'Azuria lors du chargement :
@@ -1602,6 +1628,12 @@
       const ondine = azuriaTrainers.find(t => t.id === 't_azu_boss');
       const ondineDefeated = !!ondine && ondine.defeated;
       if (ondineDefeated && !state.badges.includes('cascade')) state.badges.push('cascade');
+      const desertBoss = getZoneTrainers('desert_arena').find(t => t.id === 't_dar_boss');
+      if (desertBoss && (desertBoss.defeated || desertBossUnlocked())) {
+        desertBoss.x=26; desertBoss.y=9; desertBoss.homeX=26; desertBoss.homeY=9; desertBoss.dir='left';
+        ZONES.desert_arena.map[9][26]=3; ZONES.desert_arena.map[10][26]=3;
+      }
+      if (desertBoss?.defeated && !state.badges.includes('solaire')) state.badges.push('solaire');
       if (ondine && (ondineDefeated || azuriaBossUnlocked())) {
         // Position fixe restaurée pour qu'Ondine reste visible après la victoire.
         ondine.x = 26; ondine.y = 9; ondine.homeX = 26; ondine.homeY = 9;
@@ -1702,9 +1734,15 @@
     return ['t_azu_1','t_azu_2','t_azu_3'].every(id => trainers.find(t => t.id === id)?.defeated === true);
   }
 
+  function desertBossUnlocked() {
+    const trainers=getZoneTrainers('desert_arena');
+    return ['t_dar_1','t_dar_2','t_dar_3'].every(id=>trainers.find(t=>t.id===id)?.defeated===true);
+  }
+
   function getTrainerAt(x, y, zoneKey = state.zone) {
     return getZoneTrainers(zoneKey).find(t => t.x === x && t.y === y &&
-      !(t.id === 't_azu_boss' && !azuriaBossUnlocked())) || null;
+      !(t.id === 't_azu_boss' && !azuriaBossUnlocked()) &&
+      !(t.id === 't_dar_boss' && !desertBossUnlocked())) || null;
   }
 
   function startTrainerBattle(trainer) {
@@ -1813,6 +1851,15 @@
     if ((state.zone === 'argenta' && tile === 6) || tile === 16) {
       healCenter();
       return;
+    }
+    if (state.zone === 'desert' && tile === 18) {
+      state.zone='desert_arena'; state.player={...state.player,x:2,y:13,dir:'up'};
+      state.follower={x:2,y:14,dir:'up'};
+      showDialog(['ARÈNE DU DÉSERT SOLAIRE','Bats les trois dresseurs pour défier le Champion Rayan !']); return;
+    }
+    if (state.zone === 'desert_arena' && tile === 19) {
+      state.zone='desert'; state.player={...state.player,x:15,y:14,dir:'down'};
+      state.follower={x:15,y:13,dir:'down'}; showDialog(['Tu quittes l’Arène du Désert Solaire.']); return;
     }
     if (state.zone === 'cote' && tile === 18) {
       state.zone = 'azuria_arena';
@@ -1965,9 +2012,11 @@
           }
           b.trainer.defeated = true;
           const wonOndine = b.trainer.id === 't_azu_boss';
+          const wonRayan = b.trainer.id === 't_dar_boss';
           if (wonOndine && !state.badges.includes('cascade')) state.badges.push('cascade');
+          if (wonRayan && !state.badges.includes('solaire')) state.badges.push('solaire');
           // Sauvegarde immédiatement la victoire et le badge, même sans sauvegarde manuelle.
-          if (wonOndine) {
+          if (wonOndine || wonRayan) {
             try { localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify(getSaveData())); } catch (_) {}
           }
           const justUnlockedAzuriaBoss = b.trainer.id === 't_azu_3' && azuriaBossUnlocked();
@@ -1981,12 +2030,22 @@
               ZONES.azuria_arena.map[9][26] = 3;
             }
           }
+          const justUnlockedDesertBoss = b.trainer.id === 't_dar_3' && desertBossUnlocked();
+          if (justUnlockedDesertBoss) {
+            const boss=getZoneTrainers('desert_arena').find(t=>t.id==='t_dar_boss');
+            if (boss) { boss.x=26; boss.y=9; boss.homeX=26; boss.homeY=9; boss.dir='left'; boss.defeated=false;
+              ZONES.desert_arena.map[9][26]=3; ZONES.desert_arena.map[10][26]=3; }
+          }
           const bonus = b.trainer.reward;
           state.money += bonus;
           b.msg = wonOndine
             ? `ONDINE BATTUE ! BADGE CASCADE OBTENU ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
-            : justUnlockedAzuriaBoss
-              ? `Nora battue ! Ondine apparaît dans l'arène ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
+            : wonRayan
+              ? `RAYAN BATTU ! BADGE SOLAIRE OBTENU ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
+              : justUnlockedDesertBoss
+                ? `Noham battu ! Rayan apparaît dans l'arène ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
+                : justUnlockedAzuriaBoss
+                  ? `Nora battue ! Ondine apparaît dans l'arène ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
               : `${b.trainer.name} battu ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`;
           activeTrainer = null;
           setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 1400);
@@ -2160,7 +2219,10 @@
 
   function openBadgesMenu() {
     if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
-    const badgeCatalog = [{id:'cascade',name:'Badge Cascade',leader:'Ondine',desc:'Remis après ta victoire contre la Championne d’Azuria.',symbol:'💧'}];
+    const badgeCatalog = [
+      {id:'cascade',name:'Badge Cascade',leader:'Ondine',desc:'Remis après ta victoire contre la Championne d’Azuria.',symbol:'💧'},
+      {id:'solaire',name:'Badge Solaire',leader:'Rayan',desc:'Remis après ta victoire contre le Champion du Désert Solaire.',symbol:'☀️'}
+    ];
     menuOverlay.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
         <b>BADGES (${state.badges.length}/${badgeCatalog.length})</b>
@@ -2442,6 +2504,52 @@
     ctx.fillStyle='#174e78'; ctx.fillRect(dx-3,y+h+2,22,3);
   }
 
+
+    // Grande façade pixel-art de l'Arène du Désert Solaire, dessinée sur plusieurs tuiles.
+  function drawDesertArenaBuilding(camX=0,camY=0) {
+    const x=(12-camX)*TILE, y=(9-camY)*TILE, w=7*TILE, h=5*TILE;
+    // Ombre portée et fond de façade.
+    ctx.fillStyle='#4a3215'; ctx.fillRect(x+5,y+7,w,h);
+    ctx.fillStyle='#704817'; ctx.fillRect(x,y+3,w,h-3);
+    // Toit monumental en plusieurs niveaux.
+    ctx.fillStyle='#3b260e'; ctx.fillRect(x+8,y,w-16,15);
+    ctx.fillStyle='#a66a1e'; ctx.fillRect(x+3,y+7,w-6,13);
+    ctx.fillStyle='#d69a36'; ctx.fillRect(x+8,y+10,w-16,6);
+    ctx.fillStyle='#ffd36b'; ctx.fillRect(x+15,y+12,w-30,2);
+    // Corniche et piliers.
+    ctx.fillStyle='#3b260e'; ctx.fillRect(x+2,y+18,w-4,5);
+    ctx.fillStyle='#fff0bd'; ctx.fillRect(x+5,y+20,w-10,2);
+    ctx.fillStyle='#a66a1e'; ctx.fillRect(x+5,y+23,9,h-26);
+    ctx.fillRect(x+w-14,y+23,9,h-26);
+    ctx.fillStyle='#ffd36b'; ctx.fillRect(x+7,y+25,3,h-31);
+    ctx.fillRect(x+w-12,y+25,3,h-31);
+    // Grandes fenêtres vitrées.
+    for (const wx of [x+18,x+w-39]) {
+      ctx.fillStyle='#4a3215'; ctx.fillRect(wx,y+27,20,25);
+      ctx.fillStyle='#ffd36b'; ctx.fillRect(wx+3,y+30,14,19);
+      ctx.fillStyle='#fff0bd'; ctx.fillRect(wx+5,y+32,3,14);
+      ctx.fillStyle='#d69a36'; ctx.fillRect(wx+10,y+30,2,19);
+      ctx.fillStyle='#3b260e'; ctx.fillRect(wx+9,y+27,2,25);
+    }
+    // Panneau central et emblème de vague.
+    ctx.fillStyle='#3b260e'; ctx.fillRect(x+35,y+25,42,18);
+    ctx.fillStyle='#fff5d6'; ctx.fillRect(x+37,y+27,38,14);
+    ctx.fillStyle='#a66a1e'; ctx.font='bold 8px monospace';
+    ctx.fillText('SOLAIRE',x+40,y+37);
+    ctx.fillStyle='#ffd36b'; ctx.fillRect(x+52,y+44,9,3);
+    // Porte centrale, laissée ouverte sur la tuile d'entrée.
+    const dx=x+3*TILE, dy=y+4*TILE-13;
+    ctx.fillStyle='#3b260e'; ctx.fillRect(dx-3,dy-3,22,32);
+    ctx.fillStyle='#a66a1e'; ctx.fillRect(dx,dy,16,29);
+    ctx.fillStyle='#ffd36b'; ctx.fillRect(dx+3,dy+3,10,22);
+    ctx.fillStyle='#fff5d6'; ctx.fillRect(dx+5,dy+4,2,16);
+    ctx.fillStyle='#3b260e'; ctx.fillRect(dx+11,dy+15,2,2);
+    // Marches d'accès.
+    ctx.fillStyle='#3b260e'; ctx.fillRect(dx-8,y+h-4,32,5);
+    ctx.fillStyle='#ffd36b'; ctx.fillRect(dx-6,y+h-3,28,2);
+    ctx.fillStyle='#a66a1e'; ctx.fillRect(dx-3,y+h+2,22,3);
+  }
+
   // Façades de maisons à Argenta : coordonnées monde, stables avec la caméra.
   function drawArgentaHouse(camX,camY,tx,ty,kind) {
     const x=(tx-camX)*TILE, y=(ty-camY)*TILE, w=4*TILE, h=4*TILE;
@@ -2504,10 +2612,12 @@
       drawArgentaHouse(camX,camY,9,8,'shop');
     }
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
+    if (state.zone === 'desert') drawDesertArenaBuilding(camX,camY);
     for (const tr of getZoneTrainers()) {
       // Les dresseurs, y compris Ondine, restent visibles après leur défaite.
       // Ondine apparaît dès que les trois dresseurs de l'arène sont vaincus.
       if (tr.id === 't_azu_boss' && !azuriaBossUnlocked() && !tr.defeated) continue;
+      if (tr.id === 't_dar_boss' && !desertBossUnlocked() && !tr.defeated) continue;
       const flip = tr.dir === 'right';
       drawPixelSprite(trainerLook(tr),(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
       if (!tr.defeated) {
