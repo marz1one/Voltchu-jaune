@@ -903,18 +903,31 @@
   let audioCtx = null;
 
   let musicTimer=null, musicStep=0;
-  const melody=[659,784,880,784,659,523,587,659,784,880,988,880,784,659,587,523];
+  // Nouvelle mélodie d'aventure : arpèges doux, basse ronde et timbre rétro chaleureux.
+  const musicLead=[523,659,784,988,880,784,659,587,523,587,659,784,880,784,659,587,440,523,659,880,784,659,587,523,392,494,587,784,698,587,494,440];
+  const musicBass=[131,165,196,147,110,147,175,131];
+  function playMusicNote(freq,when,duration,volume,wave='triangle'){
+    const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
+    osc.type=wave;osc.frequency.setValueAtTime(freq,when);
+    gain.gain.setValueAtTime(.0001,when);
+    gain.gain.exponentialRampToValueAtTime(volume,when+.035);
+    gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
+    osc.connect(gain);gain.connect(audioCtx.destination);osc.start(when);osc.stop(when+duration+.02);
+  }
   function musicTick(){
     if(!soundOn)return;
     try{
       if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-      const now=audioCtx.currentTime,osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
-      osc.type='square';osc.frequency.value=melody[musicStep%melody.length];
-      gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.022,now+.015);gain.gain.exponentialRampToValueAtTime(.0001,now+.16);
-      osc.connect(gain);gain.connect(audioCtx.destination);osc.start(now);osc.stop(now+.17);musicStep++;
+      const now=audioCtx.currentTime,step=musicStep%musicLead.length;
+      playMusicNote(musicLead[step],now,.30,.018,'triangle');
+      if(step%4===0){
+        playMusicNote(musicBass[Math.floor(step/4)%musicBass.length],now,.62,.025,'sine');
+        playMusicNote(musicLead[step]*1.5,now,.18,.006,'sine');
+      }
+      musicStep++;
     }catch(_){}
   }
-  function startMusic(){if(!soundOn||musicTimer)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume();}catch(_){}musicTick();musicTimer=setInterval(musicTick,190);}
+  function startMusic(){if(!soundOn||musicTimer)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume();}catch(_){}musicTick();musicTimer=setInterval(musicTick,240);}
   function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
 
   let soundOn = true;
@@ -2753,26 +2766,49 @@
     }
   }
 
-  document.querySelectorAll('[data-dir]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      startMusic();
-      const dir = btn.dataset.dir;
-      if (state.mode === 'battle' && state.battle) {
-        const b = state.battle;
-        if (b.subMenu === 'moves') {
-          const len = getMovesFor(getActiveMonster()).length;
-          if (dir === 'down') b.moveCursor = (b.moveCursor + 1) % len;
-          if (dir === 'up') b.moveCursor = (b.moveCursor + len - 1) % len;
-        } else if (b.subMenu === 'balls') {
-          if (dir === 'down' || dir === 'up') b.ballCursor = (b.ballCursor + 1) % 2;
-        } else {
-          if (dir === 'right') state.battleCursor = (state.battleCursor + 1) % 4;
-          if (dir === 'left') state.battleCursor = (state.battleCursor + 3) % 4;
-          if (dir === 'down' || dir === 'up') state.battleCursor = (state.battleCursor + 2) % 4;
-        }
-        beep(440, 0.03);
-      } else movePlayer(dir);
+  function pressDirection(dir){
+    startMusic();
+    if (state.mode === 'battle' && state.battle) {
+      const b=state.battle;
+      if (b.subMenu === 'moves') {
+        const len=getMovesFor(getActiveMonster()).length;
+        if(dir==='down')b.moveCursor=(b.moveCursor+1)%len;
+        if(dir==='up')b.moveCursor=(b.moveCursor+len-1)%len;
+      } else if(b.subMenu==='balls') {
+        if(dir==='down'||dir==='up')b.ballCursor=(b.ballCursor+1)%2;
+      } else {
+        if(dir==='right')state.battleCursor=(state.battleCursor+1)%4;
+        if(dir==='left')state.battleCursor=(state.battleCursor+3)%4;
+        if(dir==='down'||dir==='up')state.battleCursor=(state.battleCursor+2)%4;
+      }
+      beep(440,0.03);
+    } else movePlayer(dir);
+  }
+  let directionRepeatTimer=null, heldDirection=null, directionRepeatSource=null;
+  function stopDirectionHold(source){
+    if(source && directionRepeatSource!==source)return;
+    if(directionRepeatTimer)clearInterval(directionRepeatTimer);
+    directionRepeatTimer=null;heldDirection=null;directionRepeatSource=null;
+  }
+  function startDirectionHold(dir,source){
+    if(heldDirection===dir && directionRepeatSource===source)return;
+    stopDirectionHold();
+    heldDirection=dir;directionRepeatSource=source;
+    pressDirection(dir);
+    directionRepeatTimer=setInterval(()=>{
+      if(heldDirection===dir)pressDirection(dir);
+    },145);
+  }
+  document.querySelectorAll('[data-dir]').forEach(btn=>{
+    const dir=btn.dataset.dir;
+    btn.addEventListener('pointerdown',e=>{
+      e.preventDefault();btn.setPointerCapture?.(e.pointerId);
+      startDirectionHold(dir,'pointer');
     });
+    btn.addEventListener('pointerup',()=>stopDirectionHold('pointer'));
+    btn.addEventListener('pointercancel',()=>stopDirectionHold('pointer'));
+    btn.addEventListener('lostpointercapture',()=>stopDirectionHold('pointer'));
+    btn.addEventListener('click',()=>{if(btn.dataset.pointerUsed){delete btn.dataset.pointerUsed;return;}pressDirection(dir);});
   });
 
   document.getElementById('btnA').addEventListener('click',()=>{startMusic();interact();});
@@ -2793,18 +2829,16 @@
     soundOn = !soundOn; e.target.textContent = `SON: ${soundOn ? 'ON' : 'OFF'}`; if(soundOn)startMusic();else stopMusic();
   });
 
-  window.addEventListener('keydown', (e) => {
-    startMusic();
-    if (e.repeat && !['arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase())) return;
-    const k = e.key.toLowerCase();
-    if (['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k)) e.preventDefault();
-    if (k === 'arrowup' || k === 'w') document.querySelector('[data-dir="up"]').click();
-    else if (k === 'arrowdown' || k === 's') document.querySelector('[data-dir="down"]').click();
-    else if (k === 'arrowleft' || k === 'a') document.querySelector('[data-dir="left"]').click();
-    else if (k === 'arrowright' || k === 'd') document.querySelector('[data-dir="right"]').click();
-    else if (k === ' ' || k === 'enter') interact();
-    else if (k === 'escape' || k === 'x') document.getElementById('btnB').click();
+  const keyDirections={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
+  window.addEventListener('keydown',e=>{
+    startMusic();const k=e.key.toLowerCase();
+    if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
+    if(keyDirections[k]){if(!e.repeat)startDirectionHold(keyDirections[k],'keyboard');}
+    else if(!e.repeat && (k===' '||k==='enter'))interact();
+    else if(!e.repeat && (k==='escape'||k==='x'))document.getElementById('btnB').click();
   });
+  window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keyDirections[k])stopDirectionHold('keyboard');});
+  window.addEventListener('blur',()=>stopDirectionHold());
 
   loadGame();
   showDialog(['Bienvenue à Voltchu !','Le Professeur Aurore t’attend à Argenta.','Une énergie inconnue perturbe les Pokémon.','Explore les régions et retrouve les 4 fragments','de la Pierre Éclair avant la Team Obscura !','Ta grande aventure commence maintenant.']);
