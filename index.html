@@ -1301,6 +1301,11 @@
   ZONES.azuria_arena.map[12][7]=3; ZONES.azuria_arena.map[12][14]=3;
   ZONES.azuria_arena.map[12][21]=3; ZONES.azuria_arena.map[12][26]=3;
 
+  // Maisons du Centre Pokémon et de la boutique à Argenta.
+  for (let y=8;y<=11;y++) {
+    for (let x=5;x<=8;x++) ZONES.argenta.map[y][x]=4;
+    for (let x=9;x<=12;x++) ZONES.argenta.map[y][x]=4;
+  }
   ZONES.argenta.map[12][7]=16;
   ZONES.argenta.map[12][10]=17;
 
@@ -2216,7 +2221,7 @@
       ctx.fillRect(fx + 2, y + 38, 4, 5);
     }
 
-    const dx = 13 * TILE, dy = 3 * TILE - 12;
+    const dx = (13-camX) * TILE, dy = (3-camY) * TILE - 12;
     ctx.fillStyle = P.K;
     ctx.fillRect(dx, dy, 16, 28);
     ctx.fillStyle = P.C;
@@ -2270,6 +2275,36 @@
     ctx.fillStyle='#174e78'; ctx.fillRect(dx-3,y+h+2,22,3);
   }
 
+  // Façades de maisons à Argenta : coordonnées monde, stables avec la caméra.
+  function drawArgentaHouse(camX,camY,tx,ty,kind) {
+    const x=(tx-camX)*TILE, y=(ty-camY)*TILE, w=4*TILE, h=4*TILE;
+    const roof=kind==='center'?'#d85c68':'#3979b5';
+    const trim=kind==='center'?'#f6b2a9':'#9bdcf0';
+    ctx.fillStyle='#24313a'; ctx.fillRect(x+4,y+7,w,h-3);
+    ctx.fillStyle='#e8dfc0'; ctx.fillRect(x+2,y+20,w-4,h-20);
+    ctx.fillStyle='#263746'; ctx.fillRect(x,y+12,w,13);
+    ctx.fillStyle=roof; ctx.fillRect(x+3,y+4,w-6,18);
+    ctx.fillStyle=trim; ctx.fillRect(x+7,y+7,w-14,3);
+    ctx.fillStyle='#263746'; ctx.fillRect(x+7,y+17,w-14,3);
+    for(const wx of [x+9,x+w-25]) {
+      ctx.fillStyle='#263746'; ctx.fillRect(wx,y+27,16,15);
+      ctx.fillStyle=kind==='center'?'#f4a8b2':'#82d8ed';
+      ctx.fillRect(wx+2,y+29,12,11);
+      ctx.fillStyle='#fff0c8'; ctx.fillRect(wx+7,y+29,2,11);
+    }
+    const doorX=x+Math.floor(w/2)-8, doorY=y+h-18;
+    ctx.fillStyle='#263746'; ctx.fillRect(doorX-2,doorY-2,20,22);
+    ctx.fillStyle=kind==='center'?'#b84c58':'#245987';
+    ctx.fillRect(doorX,doorY,16,20);
+    ctx.fillStyle='#f3dfaa'; ctx.fillRect(doorX+11,doorY+10,2,2);
+    ctx.fillStyle='#fff5d8'; ctx.fillRect(x+18,y+25,w-36,10);
+    ctx.fillStyle='#263746'; ctx.font='bold 6px monospace';
+    ctx.textAlign='center';
+    ctx.fillText(kind==='center'?'CENTRE':'SHOP',x+w/2,y+32);
+    ctx.textAlign='start';
+    ctx.fillStyle='#8c8c79'; ctx.fillRect(doorX-4,y+h+1,24,3);
+  }
+
   function drawExplore() {
     const map = getMap();
     const camX=Math.max(0,Math.min(COLS-20,state.player.x-10));
@@ -2296,7 +2331,11 @@
       }
     }
 
-    if (state.zone === 'argenta') drawArenaBuilding(camX,camY);
+    if (state.zone === 'argenta') {
+      drawArenaBuilding(camX,camY);
+      drawArgentaHouse(camX,camY,5,8,'center');
+      drawArgentaHouse(camX,camY,9,8,'shop');
+    }
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     for (const tr of getZoneTrainers()) {
       const flip = tr.dir === 'right';
