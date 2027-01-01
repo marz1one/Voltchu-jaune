@@ -1488,9 +1488,25 @@
     {id:'t_asa_1',name:'Éclaireur Nils',x:7,y:15,homeX:7,homeY:15,dir:'down',range:0,sight:0,reward:3400,defeated:false,moveTimer:0,team:[makeMonster('psykok',42),makeMonster('nocty',43)]},
     {id:'t_asa_2',name:'Gardienne Lyra',x:14,y:15,homeX:14,homeY:15,dir:'down',range:0,sight:0,reward:3600,defeated:false,moveTimer:0,team:[makeMonster('crystalin',44),makeMonster('fantominus',44)]},
     {id:'t_asa_3',name:'Maître Elio',x:21,y:15,homeX:21,homeY:15,dir:'down',range:0,sight:0,reward:3800,defeated:false,moveTimer:0,team:[makeMonster('voltigre',45),makeMonster('dracofeu',46)]},
-    {id:'t_asa_4',name:'Oracle Sélène',x:11,y:18,homeX:11,homeY:18,dir:'down',range:0,sight:0,reward:4000,defeated:false,moveTimer:0,team:[makeMonster('fantominus',46),makeMonster('psykok',47)]},
+    {id:'t_asa_4',name:'Oracle Sélène',x:11,y:18,homeX:11,homeY:18,dir:'down',range:0,sight:0,reward:4000,defeated:false,moveTimer:0,reward:4000,team:[makeMonster('fantominus',46),makeMonster('psykok',47)]},
     {id:'t_asa_5',name:'Sentinelle Kaïro',x:19,y:6,homeX:19,homeY:6,dir:'down',range:0,sight:0,reward:4200,defeated:false,moveTimer:0,team:[makeMonster('crystalin',48),makeMonster('voltigre',49)]},
     {id:'t_asa_boss',name:'Champion Orion',x:26,y:15,homeX:26,homeY:15,dir:'down',range:0,sight:0,reward:6000,defeated:false,moveTimer:0,team:[makeMonster('psykok',47),makeMonster('voltigre',48),makeMonster('sylvarion',50)]}];
+  const eliteNames=['Vesper','Kaïa','Draven','Nyx','Astra','Ragnar'];
+  const eliteTeams=[
+    ['sylvarion','dracofeu'],['voltigre','crystalin','psykok'],['dracofeu','braisard','sablex'],
+    ['fantominus','nocty','sylvarion'],['feuillou','floravol','crystalin'],['voltigre','dracofeu','psykok']
+  ];
+  TRAINERS.elite_arena=eliteNames.map((name,i)=>({
+    id:'t_elite_'+(i+1),name:'Élite '+name,
+    x:[7,14,21,7,14,21][i],y:i<3?15:19,
+    homeX:[7,14,21,7,14,21][i],homeY:i<3?15:19,
+    dir:'down',range:0,sight:0,reward:12000+i*1000,defeated:false,moveTimer:0,
+    team:eliteTeams[i].map(key=>makeMonster(key,100+i*20))
+  })).concat([{
+    id:'t_elite_boss',name:'Maître Ultime Éon',x:26,y:15,homeX:26,homeY:15,
+    dir:'down',range:0,sight:0,reward:50000,defeated:false,moveTimer:0,
+    team:['sylvarion','dracofeu','voltigre','psykok','crystalin','braisard'].map(key=>makeMonster(key,200))
+  }]);
   // Arène d'Azuria : bâtiment imposant avec une seule entrée accessible.
   for (let y=9;y<=13;y++) for (let x=12;x<=18;x++) ZONES.cote.map[y][x]=4;
   ZONES.cote.map[13][15] = 18;
@@ -1543,6 +1559,13 @@
   ZONES.secret_cave = {
     name:'Grotte des Brumes Anciennes', lvlRange:[100,100], pool:['sylvarion'], exits:{},
     map:Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>(x===0||y===0||x===WORLD_W-1||y===WORLD_H-1)?4:3))
+  };
+  // Accès à l'épreuve ultime, au nord-est du Plateau Astral.
+  ZONES.astral.map[13][24]=18;
+  ZONES.astral.map[14][24]=3;
+  ZONES.elite_arena = {
+    name:'Arène d’Élite — Sanctuaire Ultime', lvlRange:[200,200],
+    pool:['sylvarion'], exits:{}, map:makeNewArenaMap()
   };
   for(let y=2;y<24;y++) for(let x=2;x<28;x++) {
     if((x<5||x>25)&&(y<7||y>19)) ZONES.secret_cave.map[y][x]=4;
@@ -1890,6 +1913,11 @@
   }
 
   function healCenter() {
+    if (state.zone === 'elite_arena') {
+      showDialog(['Le Sanctuaire Ultime interdit tout soin !','Tes Pokémon doivent continuer avec leurs PV actuels.']);
+      beep(180,0.12,'square',0.05);
+      return;
+    }
     state.team.forEach(m => m.hp = m.maxHp);
     state.balls = Math.max(state.balls, 10);
     state.superBalls = Math.max(state.superBalls, 3);
@@ -1965,12 +1993,16 @@
     const trainers=getZoneTrainers(arenaKey);
     return ids.every(id=>trainers.find(t=>t.id===id)?.defeated===true);
   }
+  function eliteBossUnlocked() {
+    return [1,2,3,4,5,6].every(n=>getZoneTrainers('elite_arena').find(t=>t.id==='t_elite_'+n)?.defeated===true);
+  }
   function getTrainerAt(x, y, zoneKey = state.zone) {
     return getZoneTrainers(zoneKey).find(t => t.x === x && t.y === y &&
       !(t.id === 't_azu_boss' && !azuriaBossUnlocked()) &&
       !(t.id === 't_dar_boss' && !desertBossUnlocked()) &&
       !(t.id === 't_jga_boss' && !newArenaBossUnlocked('jungle_arena')) &&
-      !(t.id === 't_asa_boss' && !newArenaBossUnlocked('astral_arena'))) || null;
+      !(t.id === 't_asa_boss' && !newArenaBossUnlocked('astral_arena')) &&
+      !(t.id === 't_elite_boss' && !eliteBossUnlocked())) || null;
   }
 
   function startTrainerBattle(trainer) {
@@ -2104,7 +2136,7 @@
     state.player.steps += 1;
     beep(240 + (state.player.steps % 2) * 40, 0.03, 'triangle', 0.02);
 
-    if ((state.zone === 'argenta' && tile === 6) || tile === 16) {
+    if (state.zone !== 'elite_arena' && ((state.zone === 'argenta' && tile === 6) || tile === 16)) {
       healCenter();
       return;
     }
@@ -2118,11 +2150,16 @@
       state.follower={x:24,y:19,dir:'down'}; showDialog(['Tu ressors de la Grotte des Brumes Anciennes.']); return;
     }
     const arenaEntry={jungle:'jungle_arena',astral:'astral_arena'};
+    if(tile===18&&state.zone==='astral'&&nx===24&&ny===13){
+      state.zone='elite_arena';state.player={...state.player,x:2,y:22,dir:'up'};
+      state.follower={x:2,y:23,dir:'up'};
+      showDialog(['SANCTUAIRE ULTIME','Six dresseurs de niveau 100 à 200.','Aucun soin ne sera autorisé dans cette arène.']);return;
+    }
     if(tile===18&&arenaEntry[state.zone]){
       state.zone=arenaEntry[state.zone];state.player={...state.player,x:2,y:22,dir:'up'};
       state.follower={x:2,y:23,dir:'up'};showDialog([getZone().name,'Trois dresseurs puis le Champion !']);return;
     }
-    const arenaExit={jungle_arena:{zone:'jungle',x:23,y:14},astral_arena:{zone:'astral',x:15,y:14}};
+    const arenaExit={jungle_arena:{zone:'jungle',x:23,y:14},astral_arena:{zone:'astral',x:15,y:14},elite_arena:{zone:'astral',x:24,y:14}};
     if(tile===19&&arenaExit[state.zone]){
       const out=arenaExit[state.zone];state.zone=out.zone;state.player={...state.player,x:out.x,y:out.y,dir:'down'};
       state.follower={x:out.x,y:out.y-1,dir:'down'};showDialog(['Tu quittes l’arène.']);return;
@@ -3019,7 +3056,7 @@
   }
 
   function drawArenaDecorations(camX,camY,kind) {
-    const palettes={azuria:['#276c9a','#75d9ef','#d9f7ff'],desert:['#986022','#e5ad4e','#fff0ad'],jungle:['#285b37','#55a95b','#b6ed91'],astral:['#423477','#9877df','#e3d8ff']};
+    const palettes={azuria:['#276c9a','#75d9ef','#d9f7ff'],desert:['#986022','#e5ad4e','#fff0ad'],jungle:['#285b37','#55a95b','#b6ed91'],astral:['#423477','#9877df','#e3d8ff'],elite:['#39204f','#a45bd1','#f5d7ff']};
     const p=palettes[kind]||palettes.azuria;
     const props=[[3,4,'column'],[26,4,'column'],[3,21,'plant'],[26,21,'plant'],[5,8,'plant'],[24,8,'plant'],[5,19,'column'],[24,19,'column'],[10,5,'banner'],[20,5,'banner']];
     for(const [tx,ty,type] of props){const x=(tx-camX)*TILE,y=(ty-camY)*TILE;if(x<-TILE||y<-TILE||x>canvas.width||y>canvas.height)continue;
@@ -3068,8 +3105,11 @@
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     if (state.zone === 'desert') drawDesertArenaBuilding(camX,camY);
     if(state.zone==='jungle')drawNewArenaBuilding(camX,camY,20,8,'EMERAUDE','#205b35','#43a85d','#a5e8a4');
-    if(state.zone==='astral')drawNewArenaBuilding(camX,camY,12,8,'ASTRAL','#30265f','#7556b5','#d7c6ff');
-    if(['azuria_arena','desert_arena','jungle_arena','astral_arena'].includes(state.zone)) drawArenaDecorations(camX,camY,state.zone.replace('_arena',''));
+    if(state.zone==='astral') {
+      drawNewArenaBuilding(camX,camY,12,8,'ASTRAL','#30265f','#7556b5','#d7c6ff');
+      drawNewArenaBuilding(camX,camY,21,8,'ÉLITE','#281b3f','#8c4ac2','#f1d8ff');
+    }
+    if(['azuria_arena','desert_arena','jungle_arena','astral_arena','elite_arena'].includes(state.zone)) drawArenaDecorations(camX,camY,state.zone.replace('_arena',''));
     for (const tr of getZoneTrainers()) {
       // Les dresseurs, y compris Ondine, restent visibles après leur défaite.
       // Ondine apparaît dès que les trois dresseurs de l'arène sont vaincus.
@@ -3077,6 +3117,7 @@
       if (tr.id === 't_dar_boss' && !desertBossUnlocked() && !tr.defeated) continue;
       if (tr.id === 't_jga_boss' && !newArenaBossUnlocked('jungle_arena') && !tr.defeated) continue;
       if (tr.id === 't_asa_boss' && !newArenaBossUnlocked('astral_arena') && !tr.defeated) continue;
+      if (tr.id === 't_elite_boss' && !eliteBossUnlocked() && !tr.defeated) continue;
       const flip = tr.dir === 'right';
       drawPixelSprite(trainerLook(tr),(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
       if (!tr.defeated) {
