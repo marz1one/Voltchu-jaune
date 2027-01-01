@@ -2023,7 +2023,7 @@
   }
 
   function updateSylvarion() {
-    if (state.zone !== 'secret_cave') return;
+    if (state.zone !== 'secret_cave' || state.caughtSpecies.includes('sylvarion')) { sylvarionRoam.visible = false; return; }
     const now = Date.now();
     if (now - sylvarionRoam.phaseAt >= 10000) {
       sylvarionRoam.visible = !sylvarionRoam.visible;
@@ -2350,8 +2350,8 @@
   function executeBall(kindIdx) {
     const b = state.battle;
     if (!b || b.busy) return;
-    if (b.isLegendary) {
-      b.msg = 'Il faut vaincre Sylvarion avant de le capturer !'; beep(190,0.12); return;
+    if (b.isLegendary && state.caughtSpecies.includes('sylvarion')) {
+      b.msg = 'Tu possèdes déjà Sylvarion !'; beep(190,0.12); return;
     }
     if (b.isTrainer) {
       b.msg = 'Impossible de capturer un monstre de dresseur !';
@@ -2381,7 +2381,13 @@
     setTimeout(() => {
       if (Math.random() < chance) {
         const caught = { ...b.enemy, hp: b.enemy.maxHp };
+        if (caught.key === 'sylvarion' && (state.team.some(m=>m.key==='sylvarion') || state.pc.some(m=>m.key==='sylvarion'))) {
+          b.msg = 'Tu possèdes déjà Sylvarion : un seul exemplaire est autorisé !';
+          setTimeout(() => { state.mode='explore'; state.battle=null; sylvarionRoam.visible=false; }, 1200);
+          return;
+        }
         registerCaught(caught.key);
+        if (caught.key === 'sylvarion') sylvarionRoam.visible = false;
         if (state.team.length < 6) {
           state.team.push(caught);
           b.msg = `${caught.name} capturé !`;
@@ -3022,7 +3028,7 @@
       }
     }
 
-    if (state.zone === 'secret_cave' && sylvarionRoam.visible) {
+    if (state.zone === 'secret_cave' && sylvarionRoam.visible && !state.caughtSpecies.includes('sylvarion')) {
       drawPixelSprite(SPR_MONSTERS.sylvarion,(sylvarionRoam.x-camX)*TILE-4,(sylvarionRoam.y-camY)*TILE-8,1);
     }
     if (state.zone === 'marais') drawSecretCaveEntrance(camX,camY);
