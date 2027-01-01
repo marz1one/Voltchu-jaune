@@ -277,7 +277,11 @@
     'O': '#f09038', // orange feu
     'R': '#d84030', // rouge joues / détails
     'S': '#f8d8b8', // peau
-    'G': '#c0c8c0'  // gris clair
+    'G': '#c0c8c0',
+    'V': '#c8a8e8',
+    'U': '#6848a0',
+    'H': '#f0e0ff',
+    'T': '#9870c8'
   };
 
   function drawPixelSprite(grid, x, y, scale = 1, flipX = false) {
@@ -1088,7 +1092,25 @@
   }
 
 
-  SPR_MONSTERS.sylvarion = SPR_MONSTERS.nocty || SPR_MONSTERS.voltchu;
+  // Sylvarion, légendaire psychique original en pixel-art rétro.
+  SPR_MONSTERS.sylvarion = [
+    '......KKKK......',
+    '.....KVVVVK.....',
+    '....KVHHHVVK....',
+    '....KVVKKVVK....',
+    '.....KVVVVK.....',
+    '......KKKK....KK',
+    '....KKVVVVKKKUK.',
+    '...KVVVVVVVVKUK.',
+    '....KKVVVVKK..KU',
+    '.....KVVVVK...KU',
+    '....KVK..KVK..KU',
+    '...KVK....KVKKK.',
+    '..KKK......KK...',
+    '..KU..KK..KK....',
+    '.K..KVVVK...K...',
+    '..KK..KKKK..KK..'
+  ];
 
   const TRAINERS = {
     argenta: [
