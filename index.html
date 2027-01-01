@@ -1609,12 +1609,12 @@
       if (typeof d.superBalls === 'number') state.superBalls = d.superBalls;
       if (typeof d.money === 'number') state.money = d.money;
       if (Array.isArray(d.team) && d.team.length) {
-        const validTeam = d.team.filter(m => m && SPECIES[m.key] && Number.isFinite(m.level) &&
+        const validTeam = d.team.filter(m => m && SPECIES[String(m.key || '').replace(/_evo$/, '')] && Number.isFinite(m.level) &&
           Number.isFinite(m.hp) && Number.isFinite(m.maxHp));
         if (validTeam.length) state.team = validTeam.slice(0, 6);
       }
       if (Array.isArray(d.pc)) {
-        state.pc = d.pc.filter(m => m && SPECIES[m.key] && Number.isFinite(m.level) &&
+        state.pc = d.pc.filter(m => m && SPECIES[String(m.key || '').replace(/_evo$/, '')] && Number.isFinite(m.level) &&
           Number.isFinite(m.hp) && Number.isFinite(m.maxHp));
       }
       if (Array.isArray(d.caughtSpecies)) state.caughtSpecies = d.caughtSpecies;
