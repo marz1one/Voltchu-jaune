@@ -2484,7 +2484,9 @@
     }
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     for (const tr of getZoneTrainers()) {
-      if (tr.defeated) continue;
+      // Les dresseurs restent visibles après leur défaite ; seul le marqueur
+      // rouge de défi disparaît. Ondine reste cachée tant que son arène
+      // n'est pas débloquée.
       if (tr.id === 't_azu_boss' && !azuriaBossUnlocked()) continue;
       const flip = tr.dir === 'right';
       drawPixelSprite(trainerLook(tr),(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
