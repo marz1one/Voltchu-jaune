@@ -1686,6 +1686,46 @@
     }
   }
   buildInterZonePaths();
+
+  // Élargit et sécurise les sorties de toutes les régions (3 cases de large).
+  // Les couloirs sont prolongés jusqu'au centre pour éviter les sorties
+  // accessibles uniquement depuis une case précise ou cachées derrière un mur.
+  function widenAllZoneExits() {
+    const protectedTiles = new Set([7,8,10,16,17,18]);
+    const paintPath = (map,x,y) => {
+      if (y<1 || y>=map.length-1 || x<1 || x>=map[0].length-1) return;
+      if (!protectedTiles.has(map[y][x])) map[y][x]=3;
+    };
+    for (const [key,zone] of Object.entries(ZONES)) {
+      if (!zone.map || !zone.exits || key.endsWith('_arena') || key==='secret_cave') continue;
+      const map=zone.map, h=map.length, w=map[0].length;
+      for (const dir of Object.keys(zone.exits)) {
+        if (dir==='left' || dir==='right') {
+          const edgeX=dir==='left'?0:w-1;
+          const innerX=dir==='left'?1:w-2;
+          const cy=13;
+          // Ouverture extérieure et sas de trois cases de largeur.
+          for(let yy=cy-1;yy<=cy+1;yy++) {
+            map[yy][edgeX]=3;
+            map[yy][innerX]=3;
+          }
+          // Avenue ouest-est à trois cases de large.
+          for(let x=1;x<w-1;x++) for(let yy=cy-1;yy<=cy+1;yy++) paintPath(map,x,yy);
+        } else {
+          const edgeY=dir==='up'?0:h-1;
+          const innerY=dir==='up'?1:h-2;
+          const cx=15;
+          for(let xx=cx-1;xx<=cx+1;xx++) {
+            map[edgeY][xx]=3;
+            map[innerY][xx]=3;
+          }
+          // Avenue nord-sud à trois cases de large.
+          for(let y=1;y<h-1;y++) for(let xx=cx-1;xx<=cx+1;xx++) paintPath(map,xx,y);
+        }
+      }
+    }
+  }
+  widenAllZoneExits();
   ZONES.marais.map[19][24] = 18;
 
   function getZone() { return ZONES[state.zone]; }
