@@ -1592,8 +1592,14 @@
     return TRAINERS[zoneKey] || [];
   }
 
+  function azuriaBossUnlocked() {
+    const trainers = getZoneTrainers('azuria_arena');
+    return ['t_azu_1','t_azu_2','t_azu_3'].every(id => trainers.find(t => t.id === id)?.defeated === true);
+  }
+
   function getTrainerAt(x, y, zoneKey = state.zone) {
-    return getZoneTrainers(zoneKey).find(t => t.x === x && t.y === y) || null;
+    return getZoneTrainers(zoneKey).find(t => t.x === x && t.y === y &&
+      !(zoneKey === 'azuria_arena' && t.id === 't_azu_boss' && !azuriaBossUnlocked())) || null;
   }
 
   function startTrainerBattle(trainer) {
@@ -1763,11 +1769,6 @@
         else showDialog(['GLACIER BORÉAL', 'Sud: Volcan | Ouest: Mont']);
       } else if (getTrainerAt(tx, ty)) {
         const tr = getTrainerAt(tx, ty);
-        if (state.zone === 'azuria_arena' && tr.id === 't_azu_boss' &&
-            !['t_azu_1','t_azu_2','t_azu_3'].every(id => getZoneTrainers().find(t=>t.id===id)?.defeated)) {
-          showDialog(['Ondine : Reviens après avoir vaincu','les trois dresseurs de mon arène !']);
-          return;
-        }
         if (tr.defeated) {
           showDialog([`${tr.name} : Bien joué, tu m'as battu !`]);
         } else {
@@ -1838,9 +1839,12 @@
             return;
           }
           b.trainer.defeated = true;
+          const justUnlockedAzuriaBoss = state.zone === 'azuria_arena' && b.trainer.id === 't_azu_3' && azuriaBossUnlocked();
           const bonus = b.trainer.reward;
           state.money += bonus;
-          b.msg = `${b.trainer.name} battu ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`;
+          b.msg = justUnlockedAzuriaBoss
+            ? `Nora battue ! Ondine apparaît dans l'arène ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`
+            : `${b.trainer.name} battu ! +${bonus + reward}¥ +${gain}XP${lvlMsg}`;
           activeTrainer = null;
           setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 1400);
           return;
@@ -2341,6 +2345,7 @@
     }
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     for (const tr of getZoneTrainers()) {
+      if (state.zone === 'azuria_arena' && tr.id === 't_azu_boss' && !azuriaBossUnlocked()) continue;
       const flip = tr.dir === 'right';
       drawPixelSprite(SPR_NPC,(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
       if (!tr.defeated) {
