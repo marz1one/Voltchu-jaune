@@ -1798,15 +1798,19 @@
     if (!state.caughtSpecies.includes(key)) state.caughtSpecies.push(key);
   }
 
-  // Un seul Sylvarion au total, équipe + PC réunis.
-  // En cas de doublons, la forme Méga est prioritaire et elle est conservée.
+  // Un seul Sylvarion, normal ou Méga, est autorisé au total (équipe + PC).
+  // Reconnaît aussi les anciennes sauvegardes où seul le nom indique la forme Méga.
+  function isSylvarion(mon) {
+    return !!mon && (String(mon.key || '').replace(/_evo$/, '') === 'sylvarion' ||
+      /^sylvarion(?:\s+méga)?$/i.test(String(mon.name || '').trim()));
+  }
   function enforceSingleSylvarion() {
     const all = [...state.team, ...state.pc];
-    const mega = all.find(mon => mon && mon.key === 'sylvarion' && mon.mega === true);
-    const kept = mega || all.find(mon => mon && mon.key === 'sylvarion') || null;
+    const kept = all.find(mon => isSylvarion(mon) && mon.mega === true) ||
+      all.find(isSylvarion) || null;
     let retained = false;
     const filterUnique = list => list.filter(mon => {
-      if (!mon || mon.key !== 'sylvarion') return true;
+      if (!isSylvarion(mon)) return true;
       if (retained || mon !== kept) return false;
       retained = true;
       return true;
@@ -2482,9 +2486,16 @@
     setTimeout(() => {
       if (b.enemy.hp <= 0) {
         if (b.isLegendary) {
+          if (enforceSingleSylvarion()) {
+            b.msg = 'Tu possèdes déjà Sylvarion (normal ou Méga) : un seul exemplaire est autorisé !';
+            beep(190,0.12);
+            setTimeout(()=>{state.mode='explore';state.battle=null;sylvarionRoam.visible=false;},1400);
+            return;
+          }
           const captured={...b.enemy,hp:b.enemy.maxHp};
           registerCaught('sylvarion');
           if(state.team.length<6) state.team.push(captured); else state.pc.push(captured);
+          enforceSingleSylvarion();
           b.msg='SYLVARION N.100 VAINCU ET CAPTURÉ !';
           beep(1200,0.35,'sawtooth',0.08);
           try { localStorage.setItem('voltchu_gbc_save_v4',JSON.stringify(getSaveData())); } catch(_) {}
