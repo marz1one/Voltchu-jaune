@@ -907,15 +907,17 @@
 
   let audioCtx = null;
 
-  let musicTimer=null, musicStep=0;
-  // Nouvelle mélodie d'aventure : arpèges doux, basse ronde et timbre rétro chaleureux.
+  let musicTimer=null, musicStep=0, musicMode='';
+  // Thème d'exploration calme et thème de combat nerveux, tous deux synthétisés en puces GBC.
   const musicLead=[523,659,784,988,880,784,659,587,523,587,659,784,880,784,659,587,440,523,659,880,784,659,587,523,392,494,587,784,698,587,494,440];
   const musicBass=[131,165,196,147,110,147,175,131];
+  const battleLead=[784,988,1175,988,880,1175,1319,1175,784,988,1568,1319,1175,988,880,988,698,880,1175,1397,1319,1175,988,1175,784,988,1175,1568,1397,1319,1175,988];
+  const battleBass=[98,98,147,147,110,110,165,165];
   function playMusicNote(freq,when,duration,volume,wave='triangle'){
     const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();
     osc.type=wave;osc.frequency.setValueAtTime(freq,when);
     gain.gain.setValueAtTime(.0001,when);
-    gain.gain.exponentialRampToValueAtTime(volume,when+.035);
+    gain.gain.exponentialRampToValueAtTime(volume,when+.012);
     gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
     osc.connect(gain);gain.connect(audioCtx.destination);osc.start(when);osc.stop(when+duration+.02);
   }
@@ -923,17 +925,37 @@
     if(!soundOn)return;
     try{
       if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
-      const now=audioCtx.currentTime,step=musicStep%musicLead.length;
-      playMusicNote(musicLead[step],now,.30,.018,'triangle');
-      if(step%4===0){
-        playMusicNote(musicBass[Math.floor(step/4)%musicBass.length],now,.62,.025,'sine');
-        playMusicNote(musicLead[step]*1.5,now,.18,.006,'sine');
+      const now=audioCtx.currentTime;
+      if(musicMode==='battle'){
+        const step=musicStep%battleLead.length;
+        playMusicNote(battleLead[step],now,.105,.024,'square');
+        playMusicNote(battleBass[Math.floor(step/4)%battleBass.length],now,.19,.035,'triangle');
+        // Batterie 8-bit : grosse caisse régulière et caisse claire en contretemps.
+        if(step%4===0)playMusicNote(62,now,.105,.075,'sine');
+        if(step%4===2)playMusicNote(185,now,.055,.025,'square');
+        if(step%2===1)playMusicNote(2400,now,.025,.006,'square');
+      }else{
+        const step=musicStep%musicLead.length;
+        playMusicNote(musicLead[step],now,.30,.018,'triangle');
+        if(step%4===0){
+          playMusicNote(musicBass[Math.floor(step/4)%musicBass.length],now,.62,.025,'sine');
+          playMusicNote(musicLead[step]*1.5,now,.18,.006,'sine');
+        }
       }
       musicStep++;
     }catch(_){}
   }
-  function startMusic(){if(!soundOn||musicTimer)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume();}catch(_){}musicTick();musicTimer=setInterval(musicTick,240);}
-  function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}}
+  function startMusic(){
+    if(!soundOn)return;
+    const nextMode=(state&&state.mode==='battle'&&state.battle)?'battle':'explore';
+    if(musicTimer&&musicMode===nextMode)return;
+    if(musicTimer)clearInterval(musicTimer);
+    musicMode=nextMode;musicStep=0;
+    try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume();}catch(_){}
+    musicTick();
+    musicTimer=setInterval(musicTick,nextMode==='battle'?125:240);
+  }
+  function stopMusic(){if(musicTimer){clearInterval(musicTimer);musicTimer=null;}musicMode='';}
 
   let soundOn = true;
   function beep(freq = 520, dur = 0.08, type = 'square', vol = 0.05) {
