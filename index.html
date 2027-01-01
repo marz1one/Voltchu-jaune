@@ -1820,6 +1820,21 @@
     return !!kept;
   }
 
+  // Garde-fou dédié : une seule forme Méga de Sylvarion dans l'équipe et le PC réunis.
+  function enforceSingleMegaSylvarion() {
+    let retained = false;
+    const filterMega = list => list.filter(mon => {
+      if (!isSylvarion(mon) || mon.mega !== true) return true;
+      if (retained) return false;
+      retained = true;
+      return true;
+    });
+    state.team = filterMega(state.team);
+    state.pc = filterMega(state.pc);
+    enforceSingleSylvarion();
+    return retained;
+  }
+
   function getSaveData() {
     enforceSingleSylvarion();
     return {
@@ -2542,8 +2557,8 @@
             const acceptMega = window.confirm(`${baseName} a atteint le niveau 50 et peut méga-évoluer !\\n\\nVeux-tu déclencher sa Méga-Évolution ?`);
             if (acceptMega) {
               playerMon.mega = true;
-              enforceSingleSylvarion();
               playerMon.name = baseName + ' Méga';
+              enforceSingleMegaSylvarion();
               playerMon.maxHp = Math.round(playerMon.maxHp * 1.30);
               playerMon.atk = Math.round(playerMon.atk * 1.40);
               playerMon.def = Math.round(playerMon.def * 1.30);
