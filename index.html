@@ -2415,7 +2415,7 @@
       state.zone='marais'; state.player={...state.player,x:24,y:20,dir:'down'};
       state.follower={x:24,y:19,dir:'down'}; showDialog(['Tu ressors de la Grotte des Brumes Anciennes.']); return;
     }
-    const arenaEntry={jungle:'jungle_arena',astral:'astral_arena'};
+    const arenaEntry={jungle:'jungle_arena',astral:'astral_arena',monts:'monts_arena',gouffre:'gouffre_arena'};
     if(tile===18&&state.zone==='astral'&&nx===24&&ny===13){
       const eliteStatus = prepareEliteArenaEntry();
       state.zone='elite_arena';state.player={...state.player,x:2,y:22,dir:'up'};
@@ -2429,7 +2429,7 @@
       state.zone=arenaEntry[state.zone];state.player={...state.player,x:2,y:22,dir:'up'};
       state.follower={x:2,y:23,dir:'up'};showDialog([getZone().name,'Trois dresseurs puis le Champion !']);return;
     }
-    const arenaExit={jungle_arena:{zone:'jungle',x:23,y:14},astral_arena:{zone:'astral',x:15,y:14},elite_arena:{zone:'astral',x:24,y:14}};
+    const arenaExit={jungle_arena:{zone:'jungle',x:23,y:14},astral_arena:{zone:'astral',x:15,y:14},elite_arena:{zone:'astral',x:24,y:14},monts_arena:{zone:'monts',x:23,y:13},gouffre_arena:{zone:'gouffre',x:23,y:13}};
     if(tile===19&&arenaExit[state.zone]){
       const out=arenaExit[state.zone];state.zone=out.zone;state.player={...state.player,x:out.x,y:out.y,dir:'down'};
       state.follower={x:out.x,y:out.y-1,dir:'down'};showDialog(['Tu quittes l’arène.']);return;
@@ -3052,38 +3052,42 @@
 
   function openWorldMap() {
     const current = state.zone;
-    const zones = [
-      ['argenta','Argenta','Ville'],['route1','Route 1','Route'],['mont','Mont Sélénite','Montagne'],['foret','Forêt de Jade','Forêt'],
-      ['cote','Côte d’Azur','Ville'],['marais','Marais Brumeux','Marais'],['desert','Désert Solaire','Désert'],['volcan','Îles Volcaniques','Volcan'],
-      ['glacier','Glacier Boréal','Glacier'],['ruines','Ruines Célestes','Ruines'],['jungle','Jungle Émeraude','Jungle'],['archipel','Archipel Orageux','Îles'],
-      ['astral','Plateau Astral','Plateau'],['monts','Monts Foudroyants','Région'],['gouffre','Gouffre Obscur','Région'],['azuria_arena','Arène d’Azuria','Arène'],['desert_arena','Arène Solaire','Arène'],['jungle_arena','Arène Émeraude','Arène'],
-      ['astral_arena','Arène Astrale','Arène'],['monts_arena','Arène Foudre','Arène'],['gouffre_arena','Arène des Abysses','Arène'],['secret_cave','Grotte des Brumes','Grotte']
+    const nodes = [
+      ['argenta','Argenta','Ville',1,1],['route1','Route 1','Route',2,1],['mont','Mont Sélénite','Montagne',3,1],['glacier','Glacier Boréal','Glacier',4,1],
+      ['foret','Forêt de Jade','Forêt',1,2],['cote','Côte d’Azur','Ville',2,2],['marais','Marais Brumeux','Marais',3,2],['ruines','Ruines Célestes','Ruines',4,2],
+      ['desert','Désert Solaire','Désert',1,3],['volcan','Îles Volcaniques','Volcan',2,3],['jungle','Jungle Émeraude','Jungle',3,3],['archipel','Archipel Orageux','Îles',4,3],
+      ['astral','Plateau Astral','Plateau',1,4],['monts','Monts Foudroyants','Région',2,4],['gouffre','Gouffre Obscur','Région',3,4],['secret_cave','Grotte des Brumes','Grotte',4,4],
+      ['azuria_arena','Arène d’Azuria','Arène',1,5],['desert_arena','Arène Solaire','Arène',2,5],['jungle_arena','Arène Émeraude','Arène',3,5],['astral_arena','Arène Astrale','Arène',4,5],
+      ['monts_arena','Arène Foudre','Arène',2,6],['gouffre_arena','Arène des Abysses','Arène',3,6]
     ];
-    const tileColors={0:'#86b96b',2:'#4f8d50',3:'#c7ad78',4:'#46515b',9:'#28343b',11:'#438fc0',12:'#e8c477',13:'#d94b2c',14:'#b9e8f4',15:'#65b9d1',18:'#b58bdb',19:'#f3d45d'};
-    const cards = zones.map(([id,name,type]) => {
-      const here = id === current;
-      const zone = ZONES[id];
-      if (!zone) return '';
-      const mini=(zone.map||[]).map(line=>line.map(tile=>`<i style="display:block;width:2px;height:2px;background:${tileColors[tile]||'#86b96b'};"></i>`).join('')).join('');
-      return `<div style="position:relative;padding:5px 3px;border:2px solid ${here?'#d69b00':'#526b55'};background:${here?'#fff2a8':'#e5f0d9'};border-radius:5px;text-align:center;box-shadow:0 2px 0 #9aaa8e;min-width:0;">
-        <div style="display:grid;grid-template-columns:repeat(${zone.map?.[0]?.length||20},2px);grid-auto-rows:2px;justify-content:center;margin:2px auto 5px;image-rendering:pixelated;">${mini}</div>
-        ${here?'<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#e53935;border:1px solid #fff;box-shadow:0 0 0 1px #182018;vertical-align:middle;margin-right:3px;"></span>':''}
-        <b style="font-size:9px;">${name}</b><br><small style="font-size:8px;color:#425342;">${type}</small>
-        ${here?'<div style="font-size:8px;font-weight:bold;color:#a52a20;margin-top:3px;">VOUS ÊTES ICI</div>':''}
+    const links=[['argenta','route1'],['route1','mont'],['mont','glacier'],['argenta','foret'],['foret','cote'],['cote','marais'],['marais','ruines'],['marais','desert'],['desert','volcan'],['volcan','jungle'],['jungle','archipel'],['ruines','astral'],['astral','monts'],['monts','gouffre'],['marais','secret_cave'],['cote','azuria_arena'],['desert','desert_arena'],['jungle','jungle_arena'],['astral','astral_arena'],['monts','monts_arena'],['gouffre','gouffre_arena']];
+    const byId=Object.fromEntries(nodes.map(n=>[n[0],n]));
+    const cells=nodes.map(([id,name,type,col,row])=>{
+      const here=id===current, isArena=type==='Arène';
+      return `<div style="grid-column:${col};grid-row:${row};z-index:1;padding:5px 3px;border:2px solid ${here?'#e1a900':isArena?'#9b69bd':'#55745b'};background:${here?'#fff0a5':isArena?'#eee0f7':'#e5f0d9'};border-radius:7px;text-align:center;box-shadow:0 2px 0 #82947e;min-width:0;">
+        <div style="font-size:15px;line-height:18px;">${isArena?'🏟️':type==='Ville'?'🏘️':type==='Montagne'?'⛰️':type==='Glacier'?'❄️':type==='Forêt'?'🌲':type==='Désert'?'🏜️':type==='Volcan'?'🌋':type==='Îles'?'🏝️':type==='Grotte'?'🕳️':'🗺️'}</div>
+        <b style="font-size:9px;line-height:11px;">${name}</b>
+        ${here?'<div style="font-size:7px;font-weight:bold;color:#a52a20;margin-top:2px;">VOUS ÊTES ICI</div>':''}
       </div>`;
+    }).join('');
+    const lines=links.map(([a,b])=>{
+      const A=byId[a],B=byId[b];
+      const x1=(A[3]-0.5)*25,y1=(A[4]-0.5)*14.2857,x2=(B[3]-0.5)*25,y2=(B[4]-0.5)*14.2857;
+      return `<line x1="${x1}%" y1="${y1}%" x2="${x2}%" y2="${y2}%" stroke="#8a9b79" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="3 2"/>`;
     }).join('');
     menuOverlay.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
-        <b style="font-size:13px;">CARTE DU MONDE</b>
-        <button id="closeMapBtn" style="padding:5px 9px;">FERMER</button>
+        <b style="font-size:13px;">CARTE DU MONDE</b><button id="closeMapBtn" style="padding:5px 9px;">FERMER</button>
       </div>
-      <div style="font-size:9px;margin-bottom:7px;">Aperçu pixel des régions : les chemins, terrains et obstacles sont dessinés dans chaque vignette. Le point rouge indique votre zone actuelle.</div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start;">${cards}</div>
-      <div style="margin-top:9px;padding:7px;background:#182018;color:#f8fff0;border-radius:4px;font-size:10px;">
+      <div style="font-size:9px;margin-bottom:7px;">Régions reliées par les chemins. Les arènes sont indiquées en violet.</div>
+      <div style="position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(6,minmax(54px,auto));gap:7px 5px;padding:5px 1px;overflow:auto;max-height:62vh;">
+        <svg viewBox="0 0 100 86" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;">${lines}</svg>
+        ${cells}
+      </div>
+      <div style="margin-top:8px;padding:7px;background:#182018;color:#f8fff0;border-radius:4px;font-size:10px;">
         <span style="color:#ff5555;font-weight:bold;">●</span> Position : <b>${ZONES[current]?.name || current}</b><br>
-        Coordonnées de la zone : X ${state.player.x} / Y ${state.player.y}
-      </div>
-    `;
+        Coordonnées : X ${state.player.x} / Y ${state.player.y}
+      </div>`;
     menuOverlay.classList.add('open');
     menuOverlay.querySelector('#closeMapBtn').addEventListener('click', closeMenu);
     beep(620,0.07);
