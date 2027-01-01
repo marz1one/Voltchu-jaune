@@ -1562,6 +1562,11 @@
   // Accès à l'épreuve ultime, au nord-est du Plateau Astral.
   ZONES.astral.map[13][24]=18;
   ZONES.astral.map[14][24]=3;
+  // Ouverture réelle de la bordure ouest : permet de rejoindre l'Archipel
+  // en sortant par la gauche depuis l'avenue centrale.
+  ZONES.astral.map[13][0]=3;
+  ZONES.astral.map[12][0]=3;
+  ZONES.astral.map[14][0]=3;
   ZONES.elite_arena = {
     name:'Arène d’Élite — Sanctuaire Ultime', lvlRange:[200,200],
     pool:['sylvarion'], exits:{}, map:makeNewArenaMap()
