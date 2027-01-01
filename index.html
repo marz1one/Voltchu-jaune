@@ -1198,6 +1198,16 @@
       {id:'t_azu_boss',name:'Championne Ondine',x:26,y:11,homeX:26,homeY:11,dir:'down',range:0,sight:0,reward:2500,defeated:false,moveTimer:0,team:[makeMonster('ptitard',20),makeMonster('otaria',21),makeMonster('psykok',22)]}
     ]
   };
+  // Placement aléatoire, sans chevauchement, dans les zones libres des quatre arènes.
+  function scatterArenaTrainers(arenaKey) {
+    const trainers=TRAINERS[arenaKey]||[], spots=[];
+    for(let y=4;y<=8;y++) for(let x=5;x<=24;x++) spots.push({x,y});
+    for(let y=15;y<=21;y++) for(let x=5;x<=24;x++) spots.push({x,y});
+    for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}
+    trainers.forEach((tr,i)=>{const p=spots[i];if(p){tr.x=p.x;tr.y=p.y;tr.homeX=p.x;tr.homeY=p.y;tr.dir='down';tr.range=0;tr.sight=0;}});
+  }
+  ['azuria_arena','desert_arena','jungle_arena','astral_arena'].forEach(scatterArenaTrainers);
+
   let activeTrainer = null;
 
   // ===== CARTE AGRANDIE EN 5 ZONES (style Pokémon Jaune) =====
@@ -1468,11 +1478,15 @@
     {id:'t_jga_1',name:'Apprenti Eden',x:7,y:15,homeX:7,homeY:15,dir:'down',range:0,sight:0,reward:2600,defeated:false,moveTimer:0,team:[makeMonster('feuillou',34),makeMonster('floravol',35)]},
     {id:'t_jga_2',name:'Dresseuse Alba',x:14,y:15,homeX:14,homeY:15,dir:'down',range:0,sight:0,reward:2800,defeated:false,moveTimer:0,team:[makeMonster('papilux',36),makeMonster('dracofeu',36)]},
     {id:'t_jga_3',name:'Protecteur Ilyes',x:21,y:15,homeX:21,homeY:15,dir:'down',range:0,sight:0,reward:3000,defeated:false,moveTimer:0,team:[makeMonster('floravol',37),makeMonster('feuillou',38)]},
+    {id:'t_jga_4',name:'Gardienne Jade',x:11,y:18,homeX:11,homeY:18,dir:'down',range:0,sight:0,reward:3200,defeated:false,moveTimer:0,team:[makeMonster('feuillou',38),makeMonster('papilux',39)]},
+    {id:'t_jga_5',name:'Dresseur Kaël',x:19,y:6,homeX:19,homeY:6,dir:'down',range:0,sight:0,reward:3400,defeated:false,moveTimer:0,team:[makeMonster('floravol',40),makeMonster('dracofeu',40)]},
     {id:'t_jga_boss',name:'Championne Flora',x:26,y:15,homeX:26,homeY:15,dir:'down',range:0,sight:0,reward:4800,defeated:false,moveTimer:0,team:[makeMonster('floravol',39),makeMonster('dracofeu',40),makeMonster('feuillou',41)]}];
   TRAINERS.astral_arena=[
     {id:'t_asa_1',name:'Éclaireur Nils',x:7,y:15,homeX:7,homeY:15,dir:'down',range:0,sight:0,reward:3400,defeated:false,moveTimer:0,team:[makeMonster('psykok',42),makeMonster('nocty',43)]},
     {id:'t_asa_2',name:'Gardienne Lyra',x:14,y:15,homeX:14,homeY:15,dir:'down',range:0,sight:0,reward:3600,defeated:false,moveTimer:0,team:[makeMonster('crystalin',44),makeMonster('fantominus',44)]},
     {id:'t_asa_3',name:'Maître Elio',x:21,y:15,homeX:21,homeY:15,dir:'down',range:0,sight:0,reward:3800,defeated:false,moveTimer:0,team:[makeMonster('voltigre',45),makeMonster('dracofeu',46)]},
+    {id:'t_asa_4',name:'Oracle Sélène',x:11,y:18,homeX:11,homeY:18,dir:'down',range:0,sight:0,reward:4000,defeated:false,moveTimer:0,team:[makeMonster('fantominus',46),makeMonster('psykok',47)]},
+    {id:'t_asa_5',name:'Sentinelle Kaïro',x:19,y:6,homeX:19,homeY:6,dir:'down',range:0,sight:0,reward:4200,defeated:false,moveTimer:0,team:[makeMonster('crystalin',48),makeMonster('voltigre',49)]},
     {id:'t_asa_boss',name:'Champion Orion',x:26,y:15,homeX:26,homeY:15,dir:'down',range:0,sight:0,reward:6000,defeated:false,moveTimer:0,team:[makeMonster('psykok',47),makeMonster('voltigre',48),makeMonster('sylvarion',50)]}];
   // Arène d'Azuria : bâtiment imposant avec une seule entrée accessible.
   for (let y=9;y<=13;y++) for (let x=12;x<=18;x++) ZONES.cote.map[y][x]=4;
@@ -1913,7 +1927,8 @@
   }
 
   function newArenaBossUnlocked(arenaKey) {
-    const ids=arenaKey==='jungle_arena'?['t_jga_1','t_jga_2','t_jga_3']:['t_asa_1','t_asa_2','t_asa_3'];
+    const prefix=arenaKey==='jungle_arena'?'t_jga_':'t_asa_';
+    const ids=[1,2,3,4,5].map(n=>prefix+n);
     const trainers=getZoneTrainers(arenaKey);
     return ids.every(id=>trainers.find(t=>t.id===id)?.defeated===true);
   }
@@ -2924,6 +2939,17 @@
     ctx.fillStyle='#e3f2d5'; ctx.font='bold 6px monospace'; ctx.fillText('GROTTE',x+10,y+10);
   }
 
+  function drawArenaDecorations(camX,camY,kind) {
+    const palettes={azuria:['#276c9a','#75d9ef','#d9f7ff'],desert:['#986022','#e5ad4e','#fff0ad'],jungle:['#285b37','#55a95b','#b6ed91'],astral:['#423477','#9877df','#e3d8ff']};
+    const p=palettes[kind]||palettes.azuria;
+    const props=[[3,4,'column'],[26,4,'column'],[3,21,'plant'],[26,21,'plant'],[5,8,'plant'],[24,8,'plant'],[5,19,'column'],[24,19,'column'],[10,5,'banner'],[20,5,'banner']];
+    for(const [tx,ty,type] of props){const x=(tx-camX)*TILE,y=(ty-camY)*TILE;if(x<-TILE||y<-TILE||x>canvas.width||y>canvas.height)continue;
+      if(type==='column'){ctx.fillStyle='#26313b';ctx.fillRect(x+4,y+2,8,13);ctx.fillStyle=p[0];ctx.fillRect(x+3,y+1,10,3);ctx.fillRect(x+5,y+5,6,8);ctx.fillStyle=p[2];ctx.fillRect(x+6,y+5,2,6);ctx.fillStyle=p[1];ctx.fillRect(x+2,y+13,12,2);}
+      else if(type==='plant'){ctx.fillStyle='#294331';ctx.fillRect(x+6,y+10,4,5);ctx.fillStyle=p[1];ctx.fillRect(x+2,y+7,5,4);ctx.fillRect(x+9,y+5,5,5);ctx.fillStyle=p[2];ctx.fillRect(x+6,y+3,4,5);}
+      else {ctx.fillStyle='#26313b';ctx.fillRect(x+7,y+1,2,14);ctx.fillStyle=p[0];ctx.fillRect(x+2,y+2,12,8);ctx.fillStyle=p[2];ctx.fillRect(x+5,y+4,6,4);}
+    }
+  }
+
   function drawExplore() {
     const map = getMap();
     const camX=Math.max(0,Math.min(COLS-20,state.player.x-10));
@@ -2964,6 +2990,7 @@
     if (state.zone === 'desert') drawDesertArenaBuilding(camX,camY);
     if(state.zone==='jungle')drawNewArenaBuilding(camX,camY,20,8,'EMERAUDE','#205b35','#43a85d','#a5e8a4');
     if(state.zone==='astral')drawNewArenaBuilding(camX,camY,12,8,'ASTRAL','#30265f','#7556b5','#d7c6ff');
+    if(['azuria_arena','desert_arena','jungle_arena','astral_arena'].includes(state.zone)) drawArenaDecorations(camX,camY,state.zone.replace('_arena',''));
     for (const tr of getZoneTrainers()) {
       // Les dresseurs, y compris Ondine, restent visibles après leur défaite.
       // Ondine apparaît dès que les trois dresseurs de l'arène sont vaincus.
