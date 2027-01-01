@@ -176,6 +176,10 @@
     overflow-y: auto;
   }
   .overlay-menu.open { display: flex; }
+  .quick-menu-title {font-size:15px;text-align:center;padding:8px;background:#182018;color:#f8fff0;margin-bottom:8px;}
+  .quick-menu-item {display:flex;align-items:center;gap:10px;padding:9px 10px;margin-bottom:5px;border:2px solid #182018;background:#fff;font-weight:bold;font-size:12px;}
+  .quick-menu-item.selected {background:#98e060;outline:2px solid #387820;}
+  .quick-menu-hint {margin-top:auto;padding-top:7px;text-align:center;font-size:10px;}
   .menu-row {
     display: flex;
     justify-content: space-between;
@@ -238,14 +242,7 @@
   </div>
 
   <div class="sys-btns">
-    <button class="sys-btn" id="btnTeam">ÉQUIPE / PC</button>
-    <button class="sys-btn" id="btnBag">SAC</button>
-    <button class="sys-btn" id="btnDex">POKÉDEX</button>
-    <button class="sys-btn" id="btnBadges">BADGES</button>
-    <button class="sys-btn" id="btnSave">SAUVEGARDES</button>
-    <button class="sys-btn" id="btnMap">CARTE</button>
-    <button class="sys-btn" id="btnBikeToggle">VÉLO: NON ACHETÉ</button>
-    <button class="sys-btn" id="btnAudio">SON: ON</button>
+    <button class="sys-btn" id="btnMenu">☰ MENU</button>
   </div>
 </div>
 
@@ -3229,7 +3226,44 @@
     menuOverlay.querySelector('#closeMapBtn').addEventListener('click', closeMenu);
     beep(620,0.07);
   }
-  function closeMenu() { menuOverlay.classList.remove('open'); }
+  let quickMenuActive = false;
+  let quickMenuCursor = 0;
+  const quickMenuItems = [
+    {label:'SAC', icon:'🎒', action:openBagMenu},
+    {label:'ÉQUIPE / PC', icon:'👥', action:openTeamMenu},
+    {label:'POKÉDEX', icon:'📖', action:openDexMenu},
+    {label:'BADGES', icon:'🏅', action:openBadgesMenu},
+    {label:'CARTE DU MONDE', icon:'🗺️', action:openWorldMap},
+    {label:'VÉLO', icon:'🚲', action:toggleBike},
+    {label:'SAUVEGARDES', icon:'💾', action:openSaveMenu},
+    {label:'SON', icon:'🔊', action:toggleSound}
+  ];
+  function renderQuickMenu(){
+    menuOverlay.innerHTML = '<div class="quick-menu-title">MENU VOLTCHU</div>' +
+      quickMenuItems.map((item,i)=>'<div class="quick-menu-item '+(i===quickMenuCursor?'selected':'')+'" data-quick="'+i+'"><span>'+item.icon+'</span><span>'+item.label+'</span>'+(i===quickMenuCursor?'　▶':'')+'</div>').join('')+
+      '<div class="quick-menu-hint">▲ ▼ : choisir　 A : valider　 B : fermer</div>';
+    menuOverlay.querySelectorAll('[data-quick]').forEach(el=>el.onclick=()=>{quickMenuCursor=Number(el.dataset.quick);activateQuickMenu();});
+  }
+  function openQuickMenu(){
+    if(state.mode==='battle')return;
+    if(menuOverlay.classList.contains('open')){closeMenu();return;}
+    quickMenuActive=true;quickMenuCursor=0;renderQuickMenu();menuOverlay.classList.add('open');beep(620,0.04);
+  }
+  function activateQuickMenu(){
+    const item=quickMenuItems[quickMenuCursor];quickMenuActive=false;closeMenu();item.action();
+  }
+  function navigateQuickMenu(dir){
+    if(dir==='down'||dir==='right')quickMenuCursor=(quickMenuCursor+1)%quickMenuItems.length;
+    else if(dir==='up'||dir==='left')quickMenuCursor=(quickMenuCursor+quickMenuItems.length-1)%quickMenuItems.length;
+    renderQuickMenu();beep(440,0.025);
+  }
+  function toggleSound(){
+    soundOn=!soundOn;
+    const audioBtn=document.getElementById('btnAudio');
+    if(audioBtn)audioBtn.textContent='SON: '+(soundOn?'ON':'OFF');
+    if(soundOn)startMusic();else stopMusic();
+  }
+  function closeMenu() { quickMenuActive=false;menuOverlay.classList.remove('open'); }
 
   function updateBikeButton() {
     const btn = document.getElementById('btnBikeToggle');
@@ -3945,6 +3979,7 @@
 
   function pressDirection(dir){
     startMusic();
+    if(quickMenuActive){navigateQuickMenu(dir);return;}
     if (state.mode === 'battle' && state.battle) {
       // Stoppe toute répétition démarrée avant l'entrée en combat.
       // Une pression déclenche donc une seule navigation du curseur.
@@ -4004,23 +4039,14 @@
       else { state.battleCursor = 3; handleBattleSelect(3); }
     }
   });
-  document.getElementById('btnTeam').addEventListener('click', openTeamMenu);
-  document.getElementById('btnBag').addEventListener('click', openBagMenu);
-  document.getElementById('btnDex').addEventListener('click', openDexMenu);
-  document.getElementById('btnBadges').addEventListener('click', openBadgesMenu);
-  document.getElementById('btnSave').addEventListener('click', openSaveMenu);
-  document.getElementById('btnMap').addEventListener('click', openWorldMap);
-  document.getElementById('btnBikeToggle').addEventListener('click', toggleBike);
-  document.getElementById('btnAudio').addEventListener('click', (e) => {
-    soundOn = !soundOn; e.target.textContent = `SON: ${soundOn ? 'ON' : 'OFF'}`; if(soundOn)startMusic();else stopMusic();
-  });
+  document.getElementById('btnMenu').addEventListener('click',openQuickMenu);
 
   const keyDirections={arrowup:'up',w:'up',arrowdown:'down',s:'down',arrowleft:'left',a:'left',arrowright:'right',d:'right'};
   window.addEventListener('keydown',e=>{
     startMusic();const k=e.key.toLowerCase();
     if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();
     if(keyDirections[k]){if(!e.repeat)startDirectionHold(keyDirections[k],'keyboard');}
-    else if(!e.repeat && (k===' '||k==='enter'))interact();
+    else if(!e.repeat && (k===' '||k==='enter')){if(quickMenuActive)activateQuickMenu();else interact();}
     else if(!e.repeat && (k==='escape'||k==='x'))document.getElementById('btnB').click();
   });
   window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(keyDirections[k])stopDirectionHold('keyboard');});
