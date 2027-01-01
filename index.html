@@ -2766,9 +2766,13 @@
     }
   }
 
+  let lastBattleDirectionAt=0;
   function pressDirection(dir){
     startMusic();
     if (state.mode === 'battle' && state.battle) {
+      const now=Date.now();
+      if(now-lastBattleDirectionAt<160)return;
+      lastBattleDirectionAt=now;
       const b=state.battle;
       if (b.subMenu === 'moves') {
         const len=getMovesFor(getActiveMonster()).length;
@@ -2805,7 +2809,7 @@
   document.querySelectorAll('[data-dir]').forEach(btn=>{
     const dir=btn.dataset.dir;
     btn.addEventListener('pointerdown',e=>{
-      e.preventDefault();btn.setPointerCapture?.(e.pointerId);
+      e.preventDefault();btn.dataset.pointerUsed='1';btn.setPointerCapture?.(e.pointerId);
       startDirectionHold(dir,'pointer');
     });
     btn.addEventListener('pointerup',()=>stopDirectionHold('pointer'));
