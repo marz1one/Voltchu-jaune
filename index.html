@@ -1602,7 +1602,8 @@
       const ondine = azuriaTrainers.find(t => t.id === 't_azu_boss');
       const ondineDefeated = !!ondine && ondine.defeated;
       if (ondineDefeated && !state.badges.includes('cascade')) state.badges.push('cascade');
-      if (ondine && !ondineDefeated && azuriaBossUnlocked()) {
+      if (ondine && (ondineDefeated || azuriaBossUnlocked())) {
+        // Position fixe restaurée pour qu'Ondine reste visible après la victoire.
         ondine.x = 26; ondine.y = 9; ondine.homeX = 26; ondine.homeY = 9;
         ondine.dir = 'left';
         ZONES.azuria_arena.map[9][26] = 3;
@@ -1931,6 +1932,26 @@
           playerMon.hp = playerMon.maxHp;
           lvlMsg = ` Niv.${playerMon.level}!`;
           beep(980, 0.16);
+          // À partir du niveau 20, le joueur choisit librement l'évolution.
+          if (playerMon.level >= 20 && !playerMon.evolved && !playerMon.evolutionDeclined) {
+            const accept = window.confirm(` ${playerMon.name} peut évoluer en ${playerMon.name} Alpha !\n\nVeux-tu le faire évoluer ?`);
+            if (accept) {
+              playerMon.key = playerMon.key.endsWith('_evo') ? playerMon.key : playerMon.key + '_evo';
+              playerMon.name = playerMon.name + ' Alpha';
+              playerMon.evolved = true;
+              playerMon.maxHp = Math.round(playerMon.maxHp * 1.25);
+              playerMon.atk = Math.round(playerMon.atk * 1.30);
+              playerMon.def = Math.round(playerMon.def * 1.25);
+              playerMon.hp = playerMon.maxHp;
+              playerMon.nextXp = Math.round(playerMon.nextXp * 1.15);
+              lvlMsg += ' ÉVOLUTION !';
+              if (!state.caughtSpecies.includes(playerMon.key)) state.caughtSpecies.push(playerMon.key);
+              beep(1200, 0.24, 'sawtooth', 0.07);
+            } else {
+              playerMon.evolutionDeclined = true;
+              lvlMsg += ' Évolution refusée.';
+            }
+          }
         }
         if (b.isTrainer && b.trainer) {
           const nextIdx = b.trainerIdx + 1;
@@ -2484,10 +2505,9 @@
     }
     if (state.zone === 'cote') drawAzuriaArenaBuilding(camX,camY);
     for (const tr of getZoneTrainers()) {
-      // Les dresseurs restent visibles après leur défaite ; seul le marqueur
-      // rouge de défi disparaît. Ondine reste cachée tant que son arène
-      // n'est pas débloquée.
-      if (tr.id === 't_azu_boss' && !azuriaBossUnlocked()) continue;
+      // Les dresseurs, y compris Ondine, restent visibles après leur défaite.
+      // Ondine apparaît dès que les trois dresseurs de l'arène sont vaincus.
+      if (tr.id === 't_azu_boss' && !azuriaBossUnlocked() && !tr.defeated) continue;
       const flip = tr.dir === 'right';
       drawPixelSprite(trainerLook(tr),(tr.x-camX)*TILE,(tr.y-camY)*TILE,1,flip);
       if (!tr.defeated) {
@@ -2525,8 +2545,8 @@
     ctx.beginPath(); ctx.ellipse(238, 92, 52, 14, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(76, 174, 56, 14, 0, 0, Math.PI * 2); ctx.fill();
 
-    drawPixelSprite(SPR_MONSTERS[b.enemy.key] || SPR_MONSTERS.voltchu, 206, 26, 4);
-    drawPixelSprite(SPR_MONSTERS[p.key] || SPR_MONSTERS.voltchu, 44, 108, 4, true);
+    drawPixelSprite(SPR_MONSTERS[b.enemy.key] || SPR_MONSTERS[b.enemy.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu, 206, 26, 4);
+    drawPixelSprite(SPR_MONSTERS[p.key] || SPR_MONSTERS[p.key.replace(/_evo$/, '')] || SPR_MONSTERS.voltchu, 44, 108, 4, true);
 
     ctx.fillStyle = P.K;
     ctx.font = 'bold 12px monospace';
