@@ -1643,7 +1643,29 @@
     if (!state.caughtSpecies.includes(key)) state.caughtSpecies.push(key);
   }
 
+  // Un seul Sylvarion au total, équipe + PC réunis.
+  // On conserve le premier de l'équipe, sinon le premier du PC.
+  function enforceSingleSylvarion() {
+    let kept = false;
+    state.team = state.team.filter(mon => {
+      if (mon && mon.key === 'sylvarion') {
+        if (kept) return false;
+        kept = true;
+      }
+      return true;
+    });
+    state.pc = state.pc.filter(mon => {
+      if (mon && mon.key === 'sylvarion') {
+        if (kept) return false;
+        kept = true;
+      }
+      return true;
+    });
+    return kept;
+  }
+
   function getSaveData() {
+    enforceSingleSylvarion();
     return {
       version: 2, savedAt: new Date().toISOString(),
       zone: state.zone, player: state.player, follower: state.follower,
@@ -1811,6 +1833,11 @@
       if (Array.isArray(d.caughtSpecies)) state.caughtSpecies = d.caughtSpecies;
       if (Array.isArray(d.badges)) state.badges = d.badges.filter(id => ['cascade','solaire','emeraude','astral'].includes(id));
       if (Array.isArray(d.defeatedTrainers)) Object.values(TRAINERS).flat().forEach(t => { t.defeated = d.defeatedTrainers.includes(t.id); });
+
+      // Nettoie les anciennes sauvegardes contenant plusieurs Sylvarion.
+      enforceSingleSylvarion();
+      const cleanedSave = { ...d, team: state.team, pc: state.pc };
+      localStorage.setItem('voltchu_gbc_save_v4', JSON.stringify(cleanedSave));
 
       // Réconcilie la progression d'Azuria lors du chargement :
       // les anciennes sauvegardes pouvaient enregistrer les 3 dresseurs battus
@@ -2464,6 +2491,7 @@
   }
 
   function openTeamMenu() {
+    enforceSingleSylvarion();
     if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
     const renderRow = (m, idx, isTeam) => `
       <div class="menu-row">
