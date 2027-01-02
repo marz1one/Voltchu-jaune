@@ -988,6 +988,7 @@
   // ===== 26 ESPÈCES (6 de base + 20 nouveaux) =====
   const SPECIES = {
     sylvarion:  { name: 'Sylvarion', type: 'Spectre', hp: 210, atk: 38, def: 34, catchRate: 1, move: 'Racines spectrales' },
+    dracoryx:   { name: 'Dracoryx', type: 'Dragon', hp: 260, atk: 46, def: 40, catchRate: 0.01, move: 'Colère draconique' },
     voltchu:    { name: 'Voltchu',    type: 'Élec',    hp: 36, atk: 14, def: 9,  catchRate: 0.45, move: 'Éclair' },
     bulbapou:   { name: 'Bulbapou',   type: 'Plante',  hp: 40, atk: 12, def: 12, catchRate: 0.65, move: 'Fouet' },
     flamix:     { name: 'Flamix',     type: 'Feu',     hp: 38, atk: 15, def: 10, catchRate: 0.60, move: 'Flammèche' },
@@ -1175,6 +1176,7 @@
 
   // Sylvarion : sprite légendaire 24x24, silhouette humanoïde psychique.
   // Le dessin est volontairement plus grand et détaillé que les monstres ordinaires.
+  SPR_MONSTERS.dracoryx = makeMegaSprite(SPR_MONSTERS.dracofeu);
   SPR_MONSTERS.sylvarion = [
     '..........KKKK..........',
     '.........KVVVVK.........',
@@ -1809,6 +1811,7 @@
   }
   const SOLID = new Set([1, 4, 5, 7, 8, 9, 10, 11, 13, 15, 20, 23, 24, 25, 26]);
   const sylvarionRoam = { x:15, y:9, visible:true, phaseAt:Date.now(), moveAt:Date.now() };
+  const dracoryxRoam = { x:15, y:9, visible:true, phaseAt:Date.now(), moveAt:Date.now() };
   const grassAnim = { tiles: [], timer: 0 };
   function triggerGrassRustle(x, y) {
     grassAnim.tiles.push({ x, y, life: 18 });
@@ -2422,6 +2425,20 @@
     }
   }
 
+  function updateDracoryx() {
+    if (state.zone !== 'tower_15' || state.caughtSpecies.includes('dracoryx')) { dracoryxRoam.visible = false; return; }
+    const now=Date.now();
+    if(now-dracoryxRoam.phaseAt>=10000){dracoryxRoam.visible=!dracoryxRoam.visible;dracoryxRoam.phaseAt=now;if(dracoryxRoam.visible)dracoryxRoam.moveAt=0;}
+    if(!dracoryxRoam.visible||now-dracoryxRoam.moveAt<850)return;
+    dracoryxRoam.moveAt=now;
+    const candidates=[[0,-1],[0,1],[-1,0],[1,0],[1,-1],[-1,-1],[1,1],[-1,1]]
+      .map(([dx,dy])=>({x:dracoryxRoam.x+dx,y:dracoryxRoam.y+dy}))
+      .filter(p=>p.x>=2&&p.x<=27&&p.y>=2&&p.y<=23)
+      .filter(p=>!SOLID.has(getMap()[p.y]?.[p.x])&&getMap()[p.y]?.[p.x]!==2&&getMap()[p.y]?.[p.x]!==6)
+      .filter(p=>!(p.x===state.player.x&&p.y===state.player.y)&&!(p.x===state.follower.x&&p.y===state.follower.y));
+    if(candidates.length){const next=candidates[Math.floor(Math.random()*candidates.length)];dracoryxRoam.x=next.x;dracoryxRoam.y=next.y;}
+  }
+
   function updateSylvarion() {
     if (state.zone !== 'secret_cave' || state.caughtSpecies.includes('sylvarion')) { sylvarionRoam.visible = false; return; }
     const now = Date.now();
@@ -2483,9 +2500,10 @@
       return;
     }
     if (state.zone === 'secret_cave' && sylvarionRoam.visible && nx === sylvarionRoam.x && ny === sylvarionRoam.y) {
-      state.player.dir = dir;
-      startWildBattle();
-      return;
+      state.player.dir=dir;startWildBattle();return;
+    }
+    if(state.zone==='tower_15'&&dracoryxRoam.visible&&!state.caughtSpecies.includes('dracoryx')&&nx===dracoryxRoam.x&&ny===dracoryxRoam.y){
+      state.player.dir=dir;state.battle={enemy:makeMonster('dracoryx',100),msg:'DRACORYX N.100 apparaît au sommet de la Tour Voltchu !',busy:false,subMenu:'main',moveCursor:0,ballCursor:0,isLegendary:true,legendaryKey:'dracoryx'};state.battleCursor=0;state.mode='battle';dracoryxRoam.visible=false;beep(180,0.3,'sawtooth',0.08);return;
     }
     // Le vendeur du Pokéshop occupe réellement sa case : impossible de le traverser.
     // On peut toujours lui parler depuis la case voisine avec le bouton d'interaction.
@@ -2751,17 +2769,18 @@
     setTimeout(() => {
       if (b.enemy.hp <= 0) {
         if (b.isLegendary) {
-          if (enforceSingleSylvarion()) {
+          const legendaryKey=b.legendaryKey||'sylvarion';
+          if(legendaryKey==='sylvarion'&&enforceSingleSylvarion()) {
             b.msg = 'Tu possèdes déjà Sylvarion (normal ou Méga) : un seul exemplaire est autorisé !';
             beep(190,0.12);
             setTimeout(()=>{state.mode='explore';state.battle=null;sylvarionRoam.visible=false;},1400);
             return;
           }
           const captured={...b.enemy,hp:b.enemy.maxHp};
-          registerCaught('sylvarion');
-          if(state.team.length<6) state.team.push(captured); else state.pc.push(captured);
-          enforceSingleSylvarion();
-          b.msg='SYLVARION N.100 VAINCU ET CAPTURÉ !';
+          registerCaught(legendaryKey);
+          if(state.team.length<6)state.team.push(captured);else state.pc.push(captured);
+          if(legendaryKey==='sylvarion')enforceSingleSylvarion();
+          b.msg=legendaryKey==='dracoryx'?'DRACORYX N.100 VAINCU ET CAPTURÉ !':'SYLVARION N.100 VAINCU ET CAPTURÉ !';
           beep(1200,0.35,'sawtooth',0.08);
           try { localStorage.setItem('voltchu_gbc_save_v4',JSON.stringify(getSaveData())); } catch(_) {}
           setTimeout(()=>{state.mode='explore';state.battle=null;},1800);
@@ -2899,9 +2918,7 @@
   function executeBall(kindIdx) {
     const b = state.battle;
     if (!b || b.busy) return;
-    if (b.isLegendary && state.caughtSpecies.includes('sylvarion')) {
-      b.msg = 'Tu possèdes déjà Sylvarion !'; beep(190,0.12); return;
-    }
+    if (b.isLegendary) {b.msg='Ce Pokémon légendaire ne peut être capturé qu’après avoir été vaincu !';beep(190,0.12);return;}
     if (b.isTrainer) {
       b.msg = 'Impossible de capturer un monstre de dresseur !';
       beep(190, 0.12);
@@ -2975,7 +2992,7 @@
       b.subMenu = 'potions'; b.potionCursor = 0;
       b.msg = 'Choisis une potion :'; beep(580,0.05);
     } else {
-      if (b.isLegendary) { b.msg='Sylvarion bloque toute fuite !'; beep(190,0.12); return; }
+      if (b.isLegendary) { b.msg='Le Pokémon légendaire bloque toute fuite !'; beep(190,0.12); return; }
       b.msg = 'Tu prends la fuite !';
       beep(420, 0.07);
       setTimeout(() => { state.mode = 'explore'; state.battle = null; }, 500);
@@ -3845,9 +3862,8 @@
       }
     }
 
-    if (state.zone === 'secret_cave' && sylvarionRoam.visible && !state.caughtSpecies.includes('sylvarion')) {
-      drawPixelSprite(SPR_MONSTERS.sylvarion,(sylvarionRoam.x-camX)*TILE-4,(sylvarionRoam.y-camY)*TILE-8,1);
-    }
+    if (state.zone === 'secret_cave' && sylvarionRoam.visible && !state.caughtSpecies.includes('sylvarion')) drawPixelSprite(SPR_MONSTERS.sylvarion,(sylvarionRoam.x-camX)*TILE-4,(sylvarionRoam.y-camY)*TILE-8,1);
+    if(state.zone==='tower_15'&&dracoryxRoam.visible&&!state.caughtSpecies.includes('dracoryx'))drawPixelSprite(SPR_MONSTERS.dracoryx,(dracoryxRoam.x-camX)*TILE-4,(dracoryxRoam.y-camY)*TILE-8,1);
     if (state.zone === 'marais') drawSecretCaveEntrance(camX,camY);
 
     if(state.zone==='capitale') drawCapitalCity(camX,camY);
@@ -4079,6 +4095,7 @@
       // Mise à jour autonome du légendaire à chaque frame : auparavant,
       // la fonction existait mais n'était jamais appelée par la boucle du jeu.
       updateSylvarion();
+      updateDracoryx();
       grassAnim.timer += 1;
       grassAnim.tiles.forEach(t => t.life -= 1);
       grassAnim.tiles = grassAnim.tiles.filter(t => t.life > 0);
