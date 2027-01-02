@@ -1052,8 +1052,12 @@
     orageon: { name:'Orageon', type:'Élec', hp:44, atk:21, def:13, catchRate:0.42, move:'Tonnerre' },
     cristacier: { name:'Cristacier', type:'Glace', hp:53, atk:18, def:20, catchRate:0.44, move:'Éclat Glacé' },
     spectrux: { name:'Spectrux', type:'Spectre', hp:45, atk:21, def:13, catchRate:0.46, move:'Châtiment' },
-    astralor: { name:'Astralor', type:'Psy', hp:52, atk:22, def:17, catchRate:0.30, move:'Psyko' }
+    astralor: { name:'Astralor', type:'Psy', hp:52, atk:22, def:17, catchRate:0.30, move:'Psyko' },
+    nageoire:{name:'Nageoire',type:'Eau',hp:38,atk:13,def:10,catchRate:.78,move:'Éclaboussure'},corallin:{name:'Corallin',type:'Eau',hp:48,atk:14,def:17,catchRate:.66,move:'Pointe Corail'},requinou:{name:'Requinou',type:'Eau',hp:55,atk:20,def:13,catchRate:.48,move:'Morsure Marine'},perlivol:{name:'Perlivol',type:'Eau',hp:42,atk:15,def:12,catchRate:.70,move:'Jet de Perles'},crustal:{name:'Crustal',type:'Eau',hp:58,atk:16,def:21,catchRate:.55,move:'Pince Vague'},lamantin:{name:'Lamantin',type:'Eau',hp:62,atk:15,def:20,catchRate:.52,move:'Vague Douce'},abysson:{name:'Abysson',type:'Eau',hp:66,atk:22,def:17,catchRate:.38,move:'Ténèbres Marines'},bullivo:{name:'Bullivo',type:'Eau',hp:40,atk:14,def:11,catchRate:.75,move:'Bulle Vive'},hippocam:{name:'Hippocam',type:'Eau',hp:45,atk:17,def:13,catchRate:.64,move:'Courant'},glacimar:{name:'Glacimar',type:'Eau',hp:57,atk:18,def:19,catchRate:.46,move:'Geyser Froid'},méduson:{name:'Méduson',type:'Eau',hp:43,atk:18,def:12,catchRate:.62,move:'Aiguillon'},carapax:{name:'Carapax',type:'Eau',hp:64,atk:17,def:23,catchRate:.42,move:'Carapace Vague'},ondulys:{name:'Ondulys',type:'Eau',hp:50,atk:19,def:14,catchRate:.58,move:'Onde Vive'},poulpoix:{name:'Poulpoix',type:'Eau',hp:52,atk:18,def:15,catchRate:.56,move:'Jet d’Encre'},maréclat:{name:'Maréclat',type:'Eau',hp:46,atk:20,def:12,catchRate:.54,move:'Écume Éclatante'},anguilux:{name:'Anguilux',type:'Eau',hp:48,atk:22,def:11,catchRate:.50,move:'Décharge Marine'},tortilame:{name:'Tortilame',type:'Eau',hp:70,atk:18,def:25,catchRate:.34,move:'Lame d’Eau'},raivague:{name:'Raivague',type:'Eau',hp:60,atk:23,def:16,catchRate:.40,move:'Aile Océane'},abyssor:{name:'Abyssor',type:'Eau',hp:76,atk:25,def:20,catchRate:.24,move:'Raz-de-Marée'},leviatou:{name:'Léviatou',type:'Eau',hp:82,atk:27,def:22,catchRate:.18,move:'Fureur des Mers'}
   };
+  const FISH_SPRITE_KEYS=['nageoire','corallin','requinou','perlivol','crustal','lamantin','abysson','bullivo','hippocam','glacimar','méduson','carapax','ondulys','poulpoix','maréclat','anguilux','tortilame','raivague','abyssor','leviatou'];
+  const FISH_PALETTES=[['B','C'],['R','O'],['D','B'],['H','V'],['R','Y'],['M','L'],['U','T'],['W','B'],['Y','O'],['H','C'],['V','T'],['G','D'],['C','H'],['U','V'],['R','H'],['Y','C'],['M','D'],['B','W'],['U','C'],['T','H']];
+  FISH_SPRITE_KEYS.forEach((key,i)=>{const [a,b]=FISH_PALETTES[i];SPR_MONSTERS[key]=['......KK......','....KK'+a+a+'KK....','..KK'+a+a+a+a+'KK..','.K'+a+a+a+a+a+a+a+a+'K.','K'+a+a+b+a+a+a+a+a+a+'K','K'+a+a+a+a+a+a+a+a+a+'K','.K'+a+a+a+a+a+a+a+'K.','..KK'+a+a+a+a+'KK..','....KK'+a+a+'KK....','......KK......','.....K'+b+b+'K.....','......KK......'];});
 
 
   const MOVES_BY_TYPE = {
@@ -1894,6 +1898,7 @@
     follower: { x: 14, y: 12, dir: 'left' },
     balls: 10,
     superBalls: 3,
+    fishingRod: false,
     hyperBalls: 0,
     potions: 5,
     revives: 0,
@@ -2060,7 +2065,7 @@
     return {
       version: 2, savedAt: new Date().toISOString(),
       zone: state.zone, player: state.player, follower: state.follower,
-      balls: state.balls, superBalls: state.superBalls, hyperBalls: state.hyperBalls, potions: state.potions, revives: state.revives, teleports: state.teleports, discoveredZones: [...new Set(state.discoveredZones)], money: state.money,
+      balls: state.balls, superBalls: state.superBalls, hyperBalls: state.hyperBalls, fishingRod: state.fishingRod, potions: state.potions, revives: state.revives, teleports: state.teleports, discoveredZones: [...new Set(state.discoveredZones)], money: state.money,
       bikeOwned: state.bikeOwned, bikeActive: state.bikeActive,
       team: state.team, pc: state.pc, caughtSpecies: state.caughtSpecies,
       badges: state.badges,
@@ -2210,6 +2215,7 @@
       if (typeof d.balls === 'number') state.balls = d.balls;
       if (typeof d.superBalls === 'number') state.superBalls = d.superBalls;
       if (typeof d.hyperBalls === 'number') state.hyperBalls = d.hyperBalls;
+      state.fishingRod = d.fishingRod === true;
       if (typeof d.potions === 'number') state.potions = Math.max(0, d.potions);
       if (typeof d.revives === 'number') state.revives = Math.max(0, d.revives);
       if (typeof d.teleports === 'number') state.teleports = Math.max(0,d.teleports);
@@ -2335,6 +2341,9 @@
     state.mode = 'battle';
     beep(320, 0.12, 'sawtooth', 0.06);
   }
+
+  const FISHING_POOL=FISH_SPRITE_KEYS;
+  function startFishingBattle(){const key=FISHING_POOL[Math.floor(Math.random()*FISHING_POOL.length)];const level=18+Math.floor(Math.random()*19);const enemy=makeMonster(key,level);state.battle={enemy,msg:'Ça mord ! Un '+enemy.name+' N.'+level+' a mordu à l’hameçon !',busy:false,subMenu:'main',moveCursor:0,ballCursor:0,potionCursor:0,fishingEncounter:true};state.battleCursor=0;state.mode='battle';beep(320,0.18,'sawtooth',0.06);}
 
   function tryTransition(dir) {
     const exit = getZone().exits[dir];
@@ -2726,6 +2735,8 @@
     }
     if (state.mode === 'explore') {
       const delta = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }[state.player.dir];
+      const fishingTile=getMap()[state.player.y+delta[1]]?.[state.player.x+delta[0]];
+      if(state.fishingRod && state.zone==='port' && fishingTile>=11 && fishingTile<=15){startFishingBattle();return;}
       const tx = state.player.x + delta[0];
       const ty = state.player.y + delta[1];
       const tile = getMap()[ty]?.[tx];
@@ -3022,6 +3033,7 @@
       beep(190, 0.12);
       return;
     }
+    if(b.fishingEncounter && b.enemy.hp>=b.enemy.maxHp){b.msg='Affaiblis le Pokémon avant de lancer une Ball !';beep(190,0.12);return;}
     const isSuper = kindIdx === 1;
     const isHyper = kindIdx === 2;
     if (!isSuper && state.balls <= 0) {
@@ -3282,6 +3294,7 @@
       {symbol:'🔴', name:'PokéBall', desc:'Permet de capturer un Pokémon.', count:state.balls},
       {symbol:'🔵', name:'SuperBall', desc:'Une Ball plus efficace pour capturer.', count:state.superBalls},
       {symbol:'🟣', name:'Hyper Ball', desc:'Une Ball très efficace pour capturer.', count:state.hyperBalls},
+      {symbol:'🎣', name:'Canne à pêche', desc:state.fishingRod?'Permet de pêcher au bord de l’eau.':'Non achetée — disponible au Pokéshop.', count:state.fishingRod?'1':'0'},
       {symbol:'🧪', name:'Potion', desc:'Soigne 50 PV à un Pokémon de ton équipe.', count:state.potions},
       {symbol:'✨', name:'Rappel', desc:'Réanime un Pokémon K.O. avec la moitié de ses PV.', count:state.revives},
       {symbol:'🌀', name:'Téléportation', desc:'Dispositif permanent — utilisations illimitées.', count:state.teleports?'∞':'Non acheté'},
@@ -3336,6 +3349,10 @@
         <button id="buyHyper">800¥</button>
       </div>
       <div class="menu-row">
+        <div><b>Canne à pêche</b> (${state.fishingRod ? 'Possédée' : 'Non achetée'})<br>Permet de pêcher 20 Pokémon aquatiques rares au bord de l’eau.</div>
+        <button id="buyRod" ${state.fishingRod ? 'disabled' : ''}>${state.fishingRod ? 'ACHETÉE' : '2 500¥'}</button>
+      </div>
+      <div class="menu-row">
         <div><b>Potion</b> (Stock : ${state.potions})<br>Restaure des PV en combat</div>
         <button id="buyPotion">60¥</button>
       </div>
@@ -3377,6 +3394,7 @@
       if (state.money >= 120) { state.money -= 120; state.team.forEach(m => m.hp = m.maxHp); beep(980, 0.12); openShopMenu(true); }
       else beep(180, 0.12);
     };
+    menuOverlay.querySelector('#buyRod').onclick = (e) => { e.preventDefault(); e.stopPropagation(); if(state.fishingRod)return; if(state.money>=2500){state.money-=2500;state.fishingRod=true;beep(1040,0.12);openShopMenu(true);}else beep(180,0.12); };
     menuOverlay.querySelector('#buyPotion').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.money >= 60) { state.money -= 60; state.potions += 1; beep(900, 0.1); openShopMenu(true); }
       else beep(180, 0.12);
