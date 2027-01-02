@@ -1527,9 +1527,10 @@
   for(let y=8;y<=12;y++) for(let x=3;x<=20;x++) ZONES.port.map[y][x]=3;
   for(let y=13;y<=19;y++) for(let x=4;x<=7;x++) ZONES.port.map[y][x]=3;
   for(let y=10;y<=12;y++) for(let x=18;x<=21;x++) ZONES.port.map[y][x]=3;
-  // Pont et pont supérieur du bateau : cases praticables pour monter à bord.
-  for(let y=8;y<=15;y++) for(let x=21;x<=27;x++) ZONES.port.map[y][x]=3;
-  for(let y=10;y<=12;y++) for(let x=19;x<=22;x++) ZONES.port.map[y][x]=3;
+  // Tout le pont du paquebot est praticable : aucune case d'eau ne bloque le joueur à bord.
+  for(let y=3;y<=19;y++) for(let x=17;x<=28;x++) ZONES.port.map[y][x]=3;
+  // Passerelle continue entre le quai principal et le flanc bâbord du bateau.
+  for(let y=9;y<=11;y++) for(let x=16;x<=20;x++) ZONES.port.map[y][x]=3;
   // Sortie sud de Côte Azuria vers le port.
   ZONES.cote.exits.down={to:'port',x:15,y:1};
   ZONES.cote.map[17][10]=0;
@@ -3860,14 +3861,14 @@
     // Ombre dans l'eau et grande coque bleu marine.
     ctx.fillStyle='#153d58';
     ctx.beginPath();
-    ctx.moveTo(x+2*t,y+1*t);ctx.lineTo(x+9*t,y+1*t);ctx.lineTo(x+10.5*t,y+4*t);
-    ctx.lineTo(x+10.5*t,y+11*t);ctx.lineTo(x+9*t,y+14*t);ctx.lineTo(x+2*t,y+14*t);
-    ctx.lineTo(x+0.5*t,y+11*t);ctx.lineTo(x+0.5*t,y+4*t);ctx.closePath();ctx.fill();
+    ctx.moveTo(x+5.5*t,y+15.8*t);ctx.lineTo(x+1.2*t,y+12.8*t);ctx.lineTo(x+0.5*t,y+4*t);
+    ctx.lineTo(x+2*t,y+1*t);ctx.lineTo(x+9*t,y+1*t);ctx.lineTo(x+10.5*t,y+4*t);
+    ctx.lineTo(x+9.8*t,y+12.8*t);ctx.closePath();ctx.fill();
     ctx.fillStyle='#102b43';
     ctx.beginPath();
-    ctx.moveTo(x+2*t,y+0.8*t);ctx.lineTo(x+9*t,y+0.8*t);ctx.lineTo(x+10*t,y+4*t);
-    ctx.lineTo(x+10*t,y+11*t);ctx.lineTo(x+8.8*t,y+13.5*t);ctx.lineTo(x+2.2*t,y+13.5*t);
-    ctx.lineTo(x+1*t,y+11*t);ctx.lineTo(x+1*t,y+4*t);ctx.closePath();ctx.fill();
+    ctx.moveTo(x+5.5*t,y+15*t);ctx.lineTo(x+1.7*t,y+12.2*t);ctx.lineTo(x+1.2*t,y+4*t);
+    ctx.lineTo(x+2.3*t,y+1.5*t);ctx.lineTo(x+8.7*t,y+1.5*t);ctx.lineTo(x+9.8*t,y+4*t);
+    ctx.lineTo(x+9.3*t,y+12.2*t);ctx.closePath();ctx.fill();
     // Liseré rouge de flottaison et pont principal crème.
     ctx.fillStyle='#b84d3e';ctx.fillRect(x+1.1*t,y+3.2*t,8.8*t,8.4*t);
     ctx.fillStyle='#f0e2bd';ctx.fillRect(x+1.5*t,y+2.8*t,8*t,8.5*t);
