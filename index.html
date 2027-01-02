@@ -3090,13 +3090,14 @@
     }, 700);
   }
 
-  function openTeamMenu() {
+  function openTeamMenu(refresh = false) {
     enforceSingleSylvarion();
-    if (menuOverlay.classList.contains('open')) { closeMenu(); return; }
+    if (menuOverlay.classList.contains('open') && !refresh) { closeMenu(); return; }
     const renderRow = (m, idx, isTeam) => `
       <div class="menu-row">
         <div><b>${m.name}</b> N.${m.level} (${m.type})<br>PV ${m.hp}/${m.maxHp} · ATQ ${m.atk}</div>
         <div>
+          ${isTeam ? `<button data-use-potion="${idx}" ${state.potions<=0||m.hp<=0||m.hp>=m.maxHp?'disabled':''}>Potion</button><button data-use-revive="${idx}" ${state.revives<=0||m.hp>0?'disabled':''}>Rappel</button>` : ''}
           ${isTeam && idx > 0 ? `<button data-lead="${idx}">Lead</button>` : ''}
           ${isTeam && state.team.length > 1 ? `<button data-pc="${idx}">PC</button>` : ''}
           ${!isTeam && state.team.length < 6 ? `<button data-team="${idx}">Éq.</button>` : ''}
@@ -3122,6 +3123,8 @@
     menuOverlay.querySelectorAll('[data-team]').forEach(b => b.onclick = () => {
       const [m] = state.pc.splice(Number(b.dataset.team), 1); state.team.push(m); openTeamMenu();
     });
+    menuOverlay.querySelectorAll('[data-use-potion]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();useBagPotion(Number(b.dataset.usePotion));});
+    menuOverlay.querySelectorAll('[data-use-revive]').forEach(b=>b.onclick=e=>{e.preventDefault();e.stopPropagation();useBagRevive(Number(b.dataset.useRevive));});
   }
 
   function openDexMenu() {
@@ -3180,7 +3183,7 @@
     const healed=Math.min(50,mon.maxHp-mon.hp);
     mon.hp+=healed;
     beep(900,0.12);
-    openBagMenu(true);
+    if(menuOverlay.classList.contains('open'))openTeamMenu(true);
     showDialog([mon.name+' récupère '+healed+' PV !','PV : '+mon.hp+'/'+mon.maxHp]);
   }
 
@@ -3192,7 +3195,7 @@
     state.revives--;
     mon.hp=Math.max(1,Math.floor(mon.maxHp/2));
     beep(1040,0.16);
-    openBagMenu(true);
+    if(menuOverlay.classList.contains('open'))openTeamMenu(true);
     showDialog([mon.name+' revient à la vie !','Il récupère '+mon.hp+' PV.']);
   }
 
@@ -3244,27 +3247,11 @@
           <div><b>${item.symbol} ${item.name}</b><br><small>${item.desc}</small></div>
           <b>× ${item.count}</b>
         </div>`).join('')}
-      <b style="margin:5px 0;">Soigner un Pokémon</b>
-      ${state.team.map((m,i)=>`
-        <div class="menu-row">
-          <div><b>${m.name} N.${m.level}</b><br><small>PV : ${m.hp}/${m.maxHp}</small></div>
-          <div style="display:flex;gap:4px;flex-wrap:wrap;"><button data-use-potion="${i}" ${state.potions<=0||m.hp<=0||m.hp>=m.maxHp?'disabled':''}>POTION</button><button data-use-revive="${i}" ${state.revives<=0||m.hp>0?'disabled':''}>RAPPEL</button></div>
-        </div>`).join('')}
-      <div id="bagHealHint" style="margin-top:4px;font-size:10px;">Flèches ▲ ▼ : choisir le Pokémon · A : soigner · B : fermer</div>
+      <div style="margin-top:8px;padding:7px;border:2px solid #182018;background:#e8f4ff;font-size:10px;">Pour utiliser une Potion ou un Rappel, ouvre le menu ÉQUIPE et sélectionne le Pokémon concerné.</div>
     `;
     menuOverlay.classList.add('open');
     menuOverlay.querySelector('#closeMenuBtn').onclick = closeMenu;
-    menuOverlay.querySelectorAll('[data-use-revive]').forEach(btn=>{
-      btn.type='button';
-      btn.onclick=(e)=>{e.preventDefault();e.stopPropagation();useBagRevive(Number(btn.dataset.useRevive));};
-    });
-    menuOverlay.querySelectorAll('[data-use-potion]').forEach(btn=>{
-      btn.type='button';
-      btn.onclick=(e)=>{e.preventDefault();e.stopPropagation();useBagPotion(Number(btn.dataset.usePotion));};
-    });
-    bagHealSelection = state.team.length > 0;
-    bagHealCursor = Math.min(bagHealCursor, Math.max(0,state.team.length-1));
-    updateBagHealSelection();
+    bagHealSelection = false;
   }
 
   function updateBagHealSelection(){
