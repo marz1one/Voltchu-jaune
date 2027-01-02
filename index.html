@@ -4211,7 +4211,7 @@
     if(state.mode==='battle' && state.battle)return;
     directionRepeatTimer=setInterval(()=>{
       if(heldDirection===dir)pressDirection(dir);
-    },state.bikeActive ? 85 : 220);
+    },state.bikeActive ? 145 : 220);
   }
   document.querySelectorAll('[data-dir]').forEach(btn=>{
     const dir=btn.dataset.dir;
