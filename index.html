@@ -3137,19 +3137,19 @@
     return {x:15,y:13};
   }
   function openTeleportMenu(){
-    if(state.teleports<=0){showDialog(['Tu ne possèdes aucune Téléportation.','Achète-en une dans un Pokéshop pour 20 000¥.']);return;}
+    if(!state.teleports){showDialog(['Tu ne possèdes pas encore le dispositif de Téléportation.','Achète-le dans un Pokéshop pour 20 000¥.']);return;}
     const destinations=getTeleportDestinations();if(!destinations.length){showDialog(['Aucune zone découverte.']);return;}
     teleportMenuActive=true;teleportCursor=Math.max(0,destinations.indexOf(state.zone));renderTeleportMenu();menuOverlay.classList.add('open');
   }
   function renderTeleportMenu(){
     const destinations=getTeleportDestinations();teleportCursor=Math.max(0,Math.min(teleportCursor,destinations.length-1));
-    menuOverlay.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>🌀 TÉLÉPORTATION</b><button id="closeTeleportBtn">FERMER</button></div><div style="margin-bottom:7px;">Rappels en stock : '+state.teleports+'<br><small>Seules les zones déjà visitées sont accessibles.</small></div>'+destinations.map((key,i)=>'<div class="menu-row" data-teleport-zone="'+key+'" style="outline:'+(i===teleportCursor?'3px solid #d84030':'none')+';background:'+(i===teleportCursor?'#fff2a8':'')+';"><b>'+(i===teleportCursor?'▶ ':'')+(ZONES[key].name||key)+'</b><span>'+(key===state.zone?'ICI':'')+'</span></div>').join('')+'<div style="font-size:10px;margin-top:6px;">▲ ▼ : choisir · A : se téléporter · B : fermer</div>';
+    menuOverlay.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>🌀 TÉLÉPORTATION</b><button id="closeTeleportBtn">FERMER</button></div><div style="margin-bottom:7px;">Dispositif permanent : utilisations illimitées<br><small>Seules les zones déjà visitées sont accessibles.</small></div>'+destinations.map((key,i)=>'<div class="menu-row" data-teleport-zone="'+key+'" style="outline:'+(i===teleportCursor?'3px solid #d84030':'none')+';background:'+(i===teleportCursor?'#fff2a8':'')+';"><b>'+(i===teleportCursor?'▶ ':'')+(ZONES[key].name||key)+'</b><span>'+(key===state.zone?'ICI':'')+'</span></div>').join('')+'<div style="font-size:10px;margin-top:6px;">▲ ▼ : choisir · A : se téléporter · B : fermer</div>';
     menuOverlay.querySelector('#closeTeleportBtn').onclick=closeMenu;menuOverlay.querySelectorAll('[data-teleport-zone]').forEach((el,i)=>el.onclick=()=>{teleportCursor=i;useTeleport(destinations[i]);});
   }
   function useTeleport(destination){
-    if(!teleportMenuActive)return;if(state.teleports<=0){closeMenu();showDialog(['Tu n’as plus de Téléportation !']);return;}
+    if(!teleportMenuActive)return;if(!state.teleports){closeMenu();showDialog(['Tu ne possèdes pas le dispositif de Téléportation !']);return;}
     if(!getTeleportDestinations().includes(destination)){showDialog(['Cette zone n’a pas encore été découverte.']);return;}
-    const landing=findTeleportLanding(destination);state.teleports--;state.zone=destination;state.player={...state.player,x:landing.x,y:landing.y,dir:'down'};state.follower={x:Math.max(1,landing.x-1),y:landing.y,dir:'down'};
+    const landing=findTeleportLanding(destination);state.zone=destination;state.player={...state.player,x:landing.x,y:landing.y,dir:'down'};state.follower={x:Math.max(1,landing.x-1),y:landing.y,dir:'down'};
     markZoneDiscovered(destination);closeMenu();beep(1120,0.2);showDialog(['Téléportation réussie !','Destination : '+ZONES[destination].name]);
   }
   function openBagMenu(refresh = false) {
@@ -3160,7 +3160,7 @@
       {symbol:'🟣', name:'Hyper Ball', desc:'Une Ball très efficace pour capturer.', count:state.hyperBalls},
       {symbol:'🧪', name:'Potion', desc:'Soigne 50 PV à un Pokémon de ton équipe.', count:state.potions},
       {symbol:'✨', name:'Rappel', desc:'Réanime un Pokémon K.O. avec la moitié de ses PV.', count:state.revives},
-      {symbol:'🌀', name:'Téléportation', desc:'Permet de rejoindre une zone déjà découverte.', count:state.teleports},
+      {symbol:'🌀', name:'Téléportation', desc:'Dispositif permanent — utilisations illimitées.', count:state.teleports?'∞':'Non acheté'},
       {symbol:'🚲', name:'Vélo', desc:state.bikeOwned ? (state.bikeActive ? 'Possédé · Activé' : 'Possédé · Désactivé') : 'Non possédé', count:state.bikeOwned ? 1 : 0}
     ];
     menuOverlay.innerHTML = `
@@ -3240,7 +3240,7 @@
         <button id="buyHeal">120¥</button>
       </div>
       <div class="menu-row">
-        <div><b>Téléportation</b> (Stock : ${state.teleports})<br>Voyage vers une zone déjà découverte</div>
+        <div><b>Téléportation</b> (${state.teleports ? 'Utilisations illimitées' : 'Non acheté'})<br>Dispositif permanent pour rejoindre une zone déjà découverte</div>
         <button id="buyTeleport">20 000¥</button>
       </div>
       <div class="menu-row">
@@ -3274,7 +3274,7 @@
       else beep(180, 0.12);
     };
     menuOverlay.querySelector('#buyTeleport').onclick = (e) => { e.preventDefault(); e.stopPropagation();
-      if(state.money>=20000){state.money-=20000;state.teleports+=1;beep(1120,0.12);openShopMenu(true);} else beep(180,0.12);
+      if(state.money>=20000){state.money-=20000;state.teleports=1;beep(1120,0.12);openShopMenu(true);} else beep(180,0.12);
     };
     menuOverlay.querySelector('#buyBike').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.bikeOwned) return;
