@@ -1532,8 +1532,9 @@
   ZONES.port.map[1][15]=3;
   // Sortie sud d'Azuria (Côte Azuria) vers le port.
   ZONES.cote.exits.down={to:'port',x:15,y:1};
-  ZONES.cote.map[25][15]=0;
-  ZONES.cote.map[24][15]=0;
+  // Côte Azuria est encore en grille 20x18 ici : ouverture au sud avant agrandissement.
+  ZONES.cote.map[17][10]=0;
+  ZONES.cote.map[16][10]=0;
 
   // Grandes cartes 30x26 avec caméra centrée sur le joueur.
   const WORLD_W=30, WORLD_H=26, MAP_OX=5, MAP_OY=4;
