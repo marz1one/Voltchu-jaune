@@ -1513,6 +1513,27 @@
   ZONES.glacier.exits.right={to:'ruines',x:1,y:13}; ZONES.glacier.map[13][29]=0;
 
 
+
+  // Nouveau Port : bassin d'eau, quais et grand navire accessible à pied.
+  ZONES.port = {
+    name:'Port de Voltchu', lvlRange:[18,26],
+    pool:['magikarp','ptitard','tentacool','otaria','psykok','aquabulle','aquarillon','marécaille'],
+    exits:{up:{to:'cote',x:15,y:24}},
+    map:Array.from({length:WORLD_H},(_,y)=>Array.from({length:WORLD_W},(_,x)=>
+      (x===15&&y===0)?0:11))
+  };
+  // Entrée terrestre, grand quai, passerelle et pont du bateau.
+  for(let y=1;y<=5;y++) ZONES.port.map[y][15]=3;
+  for(let y=8;y<=12;y++) for(let x=3;x<=26;x++) ZONES.port.map[y][x]=3;
+  for(let y=6;y<=10;y++) for(let x=13;x<=21;x++) ZONES.port.map[y][x]=3;
+  for(let y=6;y<=8;y++) ZONES.port.map[y][17]=3;
+  ZONES.port.map[0][15]=0;
+  ZONES.port.map[1][15]=3;
+  // Sortie sud d'Azuria (Côte Azuria) vers le port.
+  ZONES.cote.exits.down={to:'port',x:15,y:1};
+  ZONES.cote.map[25][15]=0;
+  ZONES.cote.map[24][15]=0;
+
   // Grandes cartes 30x26 avec caméra centrée sur le joueur.
   const WORLD_W=30, WORLD_H=26, MAP_OX=5, MAP_OY=4;
   for (const [key,zone] of Object.entries(ZONES)) {
@@ -3378,6 +3399,7 @@
       ['glacier','Glacier Boréal','Glacier',67,8,'❄️'],
       ['foret','Forêt de Jade','Forêt',8,43,'🌲'],
       ['cote','Côte d’Azur','Ville',29,42,'⚓'],
+      ['port','Port de Voltchu','Port',18,55,'🚢'],
       ['marais','Marais Brumeux','Marais',49,42,'🌫️'],
       ['ruines','Ruines Célestes','Ruines',69,40,'🏛️'],
       ['desert','Désert Solaire','Désert',15,68,'🏜️'],
@@ -3398,7 +3420,7 @@
     const links = [
       ['argenta','capitale'],['argenta','route1'],['argenta','foret'],
       ['route1','mont'],['mont','glacier'],['mont','cote'],['foret','cote'],
-      ['cote','marais'],['marais','desert'],['desert','volcan'],['volcan','glacier'],
+      ['cote','port'],['cote','marais'],['marais','desert'],['desert','volcan'],['volcan','glacier'],
       ['glacier','ruines'],['ruines','jungle'],['jungle','archipel'],['archipel','astral'],
       ['astral','monts'],['monts','gouffre'],['marais','secret_cave'],
       ['cote','azuria_arena'],['desert','desert_arena'],['jungle','jungle_arena'],
@@ -3829,6 +3851,29 @@
 
   function drawTileBiomeFloor(x,y) { ctx.fillStyle='#344b3e';ctx.fillRect(x,y,TILE,TILE);ctx.fillStyle='#526c50';ctx.fillRect(x+2,y+3,4,2);ctx.fillRect(x+10,y+11,4,2);ctx.fillStyle='#26382e';ctx.fillRect(x+6,y+7,3,2); }
 
+
+  function drawPortShip(camX=0,camY=0) {
+    // Grand navire amarré à droite du quai ; le pont reste praticable.
+    const x=(12-camX)*TILE, y=(5-camY)*TILE;
+    ctx.save();
+    // Coque et proue.
+    ctx.fillStyle='#182b3a';
+    ctx.beginPath();ctx.moveTo(x+8,y+18);ctx.lineTo(x+10*TILE,y+18);ctx.lineTo(x+9*TILE,y+9*TILE);ctx.lineTo(x+8*TILE,y+11*TILE);ctx.lineTo(x+TILE,y+11*TILE);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#8b3f32';ctx.fillRect(x+TILE,y+9*TILE,8*TILE,5);
+    ctx.fillStyle='#d5b16a';ctx.fillRect(x+TILE,y+TILE,8*TILE,8*TILE);
+    // Bastingage.
+    ctx.strokeStyle='#e6d39a';ctx.lineWidth=4;ctx.strokeRect(x+TILE,y+TILE,8*TILE,8*TILE);
+    // Cabine du capitaine et hublots.
+    ctx.fillStyle='#e8e2ce';ctx.fillRect(x+4*TILE,y+2*TILE,3*TILE,3*TILE);
+    ctx.fillStyle='#397da0';ctx.fillRect(x+4*TILE+4,y+2*TILE+5,10,9);ctx.fillRect(x+5*TILE+4,y+2*TILE+5,10,9);
+    ctx.fillStyle='#263f55';ctx.fillRect(x+5*TILE,y+5*TILE,2*TILE,2*TILE);
+    // Mât, voile et fanion.
+    ctx.fillStyle='#49372b';ctx.fillRect(x+5*TILE,y-2*TILE,4,4*TILE);
+    ctx.fillStyle='#f7f0d8';ctx.beginPath();ctx.moveTo(x+5*TILE+4,y-2*TILE+5);ctx.lineTo(x+8*TILE,y+TILE);ctx.lineTo(x+5*TILE+4,y+TILE);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#d84a3e';ctx.fillRect(x+5*TILE+4,y-2*TILE,13,5);
+    ctx.restore();
+  }
+
   function drawSecretCaveEntrance(camX=0,camY=0) {
     const x=(23-camX)*TILE, y=(18-camY)*TILE;
     // Rochers moussus formant une arche autour d'une ouverture sombre.
@@ -3933,6 +3978,7 @@
     if(state.zone==='tower_15'&&dracoryxRoam.visible&&!state.caughtSpecies.includes('dracoryx'))drawPixelSprite(SPR_MONSTERS.dracoryx,(dracoryxRoam.x-camX)*TILE-4,(dracoryxRoam.y-camY)*TILE-8,1);
     if (state.zone === 'marais') drawSecretCaveEntrance(camX,camY);
 
+    if(state.zone==='port') drawPortShip(camX,camY);
     if(state.zone==='capitale') drawCapitalCity(camX,camY);
     if(state.zone.startsWith('tower_')) drawTowerInterior(camX,camY,Number(state.zone.split('_')[1]));
     if (state.zone === 'argenta') {
