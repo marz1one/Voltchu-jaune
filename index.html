@@ -2732,6 +2732,13 @@
       if (b.subMenu === 'moves') executeMove(b.moveCursor);
       else if (b.subMenu === 'balls') executeBall(b.ballCursor);
       else if (b.subMenu === 'potions') executePotion();
+      else if (b.subMenu === 'switch') {
+        const idx=b.switchCursor;
+        if(idx===0||!state.team[idx]||state.team[idx].hp<=0){b.msg='Ce Pokémon ne peut pas combattre !';beep(190,0.12);return;}
+        [state.team[0],state.team[idx]]=[state.team[idx],state.team[0]];
+        b.subMenu='main';b.busy=true;b.msg=`Go ${state.team[0].name} !`;
+        beep(760,0.1);setTimeout(enemyTurn,650);
+      }
       else handleBattleSelect(state.battleCursor);
     }
   }
@@ -3031,6 +3038,10 @@
     } else if (idx === 2) {
       b.subMenu = 'potions'; b.potionCursor = 0;
       b.msg = 'Choisis une potion :'; beep(580,0.05);
+    } else if (idx === 4) {
+      const available=state.team.map((m,i)=>({m,i})).filter(x=>x.i!==0&&x.m.hp>0);
+      if(!available.length){b.msg='Aucun autre Pokémon en état de combattre !';beep(190,0.12);return;}
+      b.subMenu='switch';b.switchCursor=available[0].i;b.msg='Choisis ton Pokémon :';beep(580,0.05);
     } else {
       if (b.isLegendary) { b.msg='Le Pokémon légendaire bloque toute fuite !'; beep(190,0.12); return; }
       b.msg = 'Tu prends la fuite !';
@@ -4091,6 +4102,13 @@
       const opt=`Potion (+50 PV) — Stock : ${state.potions}`;
       if(b.potionCursor===0){ctx.fillStyle=P.L;ctx.fillRect(12,220,294,20);}
       ctx.fillStyle=P.K;ctx.fillText(`▶ ${opt}`,16,234);
+    } else if (b.subMenu === 'switch') {
+      state.team.forEach((m,i)=>{
+        const oy=220+i*12;
+        if(i===b.switchCursor){ctx.fillStyle=P.L;ctx.fillRect(12,oy-10,294,12);}
+        ctx.fillStyle=m.hp>0?P.K:'#888';
+        ctx.fillText(`${i===b.switchCursor?'▶ ':''}${m.name}  PV ${m.hp}/${m.maxHp}${i===0?' (ACTIF)':''}`,16,oy);
+      });
     } else if (b.subMenu === 'balls') {
       const bOpts = [
         `PokéBall (x${state.balls})`,
@@ -4104,13 +4122,13 @@
         ctx.fillText(`${i === b.ballCursor ? '▶ ' : ''}${opt}`, 16, oy);
       });
     } else {
-      const opts = ['ATTAQUE', 'BALL', 'POTION', 'FUITE'];
+      const opts = ['ATTAQUE', 'BALL', 'POTION', 'FUITE', 'ÉQUIPE'];
       opts.forEach((opt, i) => {
-        const col = i % 2, row = Math.floor(i / 2);
-        const ox = 16 + col * 150, oy = 232 + row * 26;
+        const col = i % 3, row = Math.floor(i / 3);
+        const ox = 16 + col * 100, oy = 236 + row * 28;
         if (i === state.battleCursor) {
           ctx.fillStyle = P.L;
-          ctx.fillRect(ox - 4, oy - 12, 130, 18);
+          ctx.fillRect(ox - 4, oy - 12, 94, 18);
         }
         ctx.fillStyle = P.K;
         ctx.fillText(`${i === state.battleCursor ? '▶ ' : ''}${opt}`, ox, oy);
@@ -4187,10 +4205,13 @@
         else if(dir==='up')b.ballCursor=(b.ballCursor+2)%3;
       } else if(b.subMenu==='potions') {
         if(dir==='down'||dir==='up')b.potionCursor=0;
+      } else if(b.subMenu==='switch') {
+        const available=state.team.map((m,i)=>i).filter(i=>i!==0&&state.team[i].hp>0);
+        if(available.length){let pos=available.indexOf(b.switchCursor);if(dir==='down'||dir==='right')pos=(pos+1)%available.length;else if(dir==='up'||dir==='left')pos=(pos+available.length-1)%available.length;b.switchCursor=available[pos];}
       } else {
-        if(dir==='right')state.battleCursor=(state.battleCursor+1)%4;
-        if(dir==='left')state.battleCursor=(state.battleCursor+3)%4;
-        if(dir==='down'||dir==='up')state.battleCursor=(state.battleCursor+2)%4;
+        if(dir==='right')state.battleCursor=(state.battleCursor+1)%5;
+        if(dir==='left')state.battleCursor=(state.battleCursor+4)%5;
+        if(dir==='down'||dir==='up')state.battleCursor=(state.battleCursor+2)%5;
       }
       beep(440,0.03);
     } else movePlayer(dir);
