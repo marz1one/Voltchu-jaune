@@ -1917,6 +1917,31 @@
     lastEncounterStep: -10
   };
 
+  // Petits étangs de pêche : un bassin accessible est ajouté dans chaque région extérieure.
+  // Les zones intérieures, arènes et le port (qui possède déjà son bassin maritime) sont exclus.
+  function addRegionalFishingPonds() {
+    for (const [key, zone] of Object.entries(ZONES)) {
+      if (!zone.map || key === 'port' || key.startsWith('shop_') ||
+          key.startsWith('tower_') || key.endsWith('_arena') || key === 'elite_arena') continue;
+      const map = zone.map, h = map.length, w = map[0]?.length || 0;
+      let best = null, bestScore = -1;
+      // Cherche une petite surface dégagée, éloignée des axes centraux et des bâtiments.
+      for (let y = 2; y < h - 3; y++) for (let x = 2; x < w - 3; x++) {
+        let clear = true;
+        for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++)
+          if (map[y + dy]?.[x + dx] !== 0) clear = false;
+        if (!clear) continue;
+        const cx = (w - 1) / 2, cy = (h - 1) / 2;
+        const score = Math.abs(x + 1 - cx) + Math.abs(y + 1 - cy);
+        if (score > bestScore) { bestScore = score; best = {x,y}; }
+      }
+      if (!best) continue;
+      for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++)
+        map[best.y + dy][best.x + dx] = 11;
+    }
+  }
+  addRegionalFishingPonds();
+
   // Réseau de chemins sûrs reliant le centre de chaque région à toutes ses sorties.
   // Les chemins utilisent la tuile 3, déjà exclue des rencontres sauvages.
   function buildInterZonePaths() {
@@ -2737,7 +2762,7 @@
     if (state.mode === 'explore') {
       const delta = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }[state.player.dir];
       const fishingTile=getMap()[state.player.y+delta[1]]?.[state.player.x+delta[0]];
-      if(state.fishingRod && state.zone==='port' && fishingTile>=11 && fishingTile<=15){
+      if(state.fishingRod && fishingTile>=11 && fishingTile<=15){
         state._pendingFishingPrompt=true;state.dialog=['Tu es au bord de l’eau.','Veux-tu pêcher ?','A : OUI    B : NON'];state.mode='dialog';beep(620,0.08);return;
       }
       const tx = state.player.x + delta[0];
