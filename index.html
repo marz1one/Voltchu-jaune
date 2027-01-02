@@ -2723,7 +2723,8 @@
       state.dialog.shift();
       beep(520, 0.04);
       if (!state.dialog.length) {
-        if (state._pendingTrainerBattle) {
+        if(state._pendingFishingPrompt){state._pendingFishingPrompt=false;state.mode='explore';startFishingBattle();}
+        else if (state._pendingTrainerBattle) {
           const tr = state._pendingTrainerBattle;
           state._pendingTrainerBattle = null;
           startTrainerBattle(tr);
@@ -2736,7 +2737,9 @@
     if (state.mode === 'explore') {
       const delta = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] }[state.player.dir];
       const fishingTile=getMap()[state.player.y+delta[1]]?.[state.player.x+delta[0]];
-      if(state.fishingRod && state.zone==='port' && fishingTile>=11 && fishingTile<=15){startFishingBattle();return;}
+      if(state.fishingRod && state.zone==='port' && fishingTile>=11 && fishingTile<=15){
+        state._pendingFishingPrompt=true;state.dialog=['Tu es au bord de l’eau.','Veux-tu pêcher ?','A : OUI    B : NON'];state.mode='dialog';beep(620,0.08);return;
+      }
       const tx = state.player.x + delta[0];
       const ty = state.player.y + delta[1];
       const tile = getMap()[ty]?.[tx];
@@ -4378,6 +4381,7 @@
 
   document.getElementById('btnA').addEventListener('click',()=>{startMusic();interact();});
   document.getElementById('btnB').addEventListener('click', () => {
+    if(state._pendingFishingPrompt){state._pendingFishingPrompt=false;state.dialog=[];state.mode='explore';showDialog(['Tu décides de ne pas pêcher.']);return;}
     if (menuOverlay.classList.contains('open')) closeMenu();
     else if (state.mode === 'battle' && state.battle && !state.battle.busy) {
       if (state.battle.subMenu !== 'main') { state.battle.subMenu = 'main'; state.battle.msg = 'Que faire ?'; beep(420, 0.04); }
