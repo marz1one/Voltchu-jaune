@@ -4182,7 +4182,9 @@
         if(dir==='down')b.moveCursor=(b.moveCursor+1)%len;
         if(dir==='up')b.moveCursor=(b.moveCursor+len-1)%len;
       } else if(b.subMenu==='balls') {
-        if(dir==='down'||dir==='up')b.ballCursor=(b.ballCursor+1)%2;
+        // Trois choix : PokéBall, SuperBall et Hyper Ball.
+        if(dir==='down')b.ballCursor=(b.ballCursor+1)%3;
+        else if(dir==='up')b.ballCursor=(b.ballCursor+2)%3;
       } else if(b.subMenu==='potions') {
         if(dir==='down'||dir==='up')b.potionCursor=0;
       } else {
