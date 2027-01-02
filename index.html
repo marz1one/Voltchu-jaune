@@ -2760,7 +2760,8 @@
     b.subMenu = 'main';
     b.busy = true;
     const effectiveness = getTypeMultiplier(playerMon.type, b.enemy.type);
-    const rawDamage = (playerMon.atk * mv.pwr - b.enemy.def * 0.6) * (0.85 + Math.random() * 0.3);
+    const megaDamageFactor=playerMon.mega?0.72:1;
+    const rawDamage = (playerMon.atk * mv.pwr - b.enemy.def * 0.6) * (0.85 + Math.random() * 0.3) * megaDamageFactor;
     const dmg = effectiveness === 0 ? 0 : Math.max(4, Math.round(rawDamage * effectiveness));
     b.enemy.hp = Math.max(0, b.enemy.hp - dmg);
     b.msg = `${playerMon.name}: ${mv.name} (-${dmg})!${getEffectivenessText(effectiveness)}`;
@@ -2786,8 +2787,8 @@
           setTimeout(()=>{state.mode='explore';state.battle=null;},1800);
           return;
         }
-        const gain = b.enemy.level * 12;
-        const reward = Math.round(b.enemy.level * 21);
+        const gain = Math.max(1,Math.round(b.enemy.level * 7));
+        const reward = Math.round(b.enemy.level * 12);
         state.money += reward;
         playerMon.xp += gain;
         let lvlMsg = '';
@@ -2829,7 +2830,7 @@
               playerMon.name = baseName + ' Méga';
               enforceSingleMegaSylvarion();
               playerMon.maxHp = Math.round(playerMon.maxHp * 1.30);
-              playerMon.atk = Math.round(playerMon.atk * 1.40);
+              playerMon.atk = Math.round(playerMon.atk * 1.20);
               playerMon.def = Math.round(playerMon.def * 1.30);
               playerMon.hp = playerMon.maxHp;
               playerMon.megaEvolutionDeclined = false;
@@ -3015,7 +3016,8 @@
     if (!b) return;
     const playerMon = getActiveMonster();
     const effectiveness = getTypeMultiplier(b.enemy.type, playerMon.type);
-    const rawDamage = (b.enemy.atk * 1.2 - playerMon.def * 0.6) * (0.85 + Math.random() * 0.3);
+    const enemyMegaDamageFactor=b.enemy.mega?0.72:1;
+    const rawDamage = (b.enemy.atk * 1.2 - playerMon.def * 0.6) * (0.85 + Math.random() * 0.3) * enemyMegaDamageFactor;
     const dmg = effectiveness === 0 ? 0 : Math.max(3, Math.round(rawDamage * effectiveness));
     playerMon.hp = Math.max(0, playerMon.hp - dmg);
     b.msg = `${b.enemy.name} attaque (-${dmg}) !${getEffectivenessText(effectiveness)}`;
