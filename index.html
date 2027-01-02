@@ -3674,6 +3674,7 @@
 
   function drawBiomeTile(x, y, tile) {
     if (tile === 11) {
+      // Eau classique : petites vaguelettes qui glissent doucement.
       ctx.fillStyle = '#438fc0'; ctx.fillRect(x,y,TILE,TILE);
       ctx.fillStyle = '#9bdcf0';
       ctx.fillRect(x+2,y+4,6,1); ctx.fillRect(x+9,y+10,5,1);
@@ -3695,6 +3696,18 @@
       ctx.fillStyle = '#9eeaff'; ctx.fillRect(x+6,y+2,5,11);
       ctx.fillRect(x+3,y+6,11,4); ctx.fillStyle = '#e3ffff';
       ctx.fillRect(x+7,y+3,2,5);
+    }
+    // Reflets animés communs à toutes les surfaces d'eau (11, 14 et 15).
+    if (tile === 11 || tile === 14 || tile === 15) {
+      const phase = Math.floor(Date.now() / 360);
+      const drift = phase % 4;
+      const sparkle = (phase + Math.floor(x / TILE) * 3 + Math.floor(y / TILE) * 5) % 7;
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      ctx.fillStyle = tile === 14 ? '#ffffff' : '#d8f8ff';
+      ctx.fillRect(x + ((2 + drift * 3) % 12), y + 3 + (sparkle % 3) * 4, 3, 1);
+      ctx.fillRect(x + ((9 + drift * 2) % 13), y + 12 - (sparkle % 3) * 3, 2, 1);
+      ctx.restore();
     }
   }
 
