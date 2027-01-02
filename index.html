@@ -1825,6 +1825,8 @@
     hyperBalls: 0,
     potions: 5,
     revives: 0,
+    teleports: 0,
+    discoveredZones: ['argenta'],
     money: 500,
     bikeOwned: false,
     bikeActive: false,
@@ -1934,6 +1936,11 @@
 
   function getZone() { return ZONES[state.zone]; }
   function getMap() { return getZone().map; }
+  function markZoneDiscovered(key){
+    if(!key || !ZONES[key] || key.endsWith('_arena') || key.startsWith('shop_') || key.startsWith('tower_'))return;
+    if(!Array.isArray(state.discoveredZones))state.discoveredZones=['argenta'];
+    if(!state.discoveredZones.includes(key))state.discoveredZones.push(key);
+  }
 
   function registerCaught(key) {
     if (!state.caughtSpecies.includes(key)) state.caughtSpecies.push(key);
@@ -1981,7 +1988,7 @@
     return {
       version: 2, savedAt: new Date().toISOString(),
       zone: state.zone, player: state.player, follower: state.follower,
-      balls: state.balls, superBalls: state.superBalls, hyperBalls: state.hyperBalls, potions: state.potions, revives: state.revives, money: state.money,
+      balls: state.balls, superBalls: state.superBalls, hyperBalls: state.hyperBalls, potions: state.potions, revives: state.revives, teleports: state.teleports, discoveredZones: [...new Set(state.discoveredZones)], money: state.money,
       bikeOwned: state.bikeOwned, bikeActive: state.bikeActive,
       team: state.team, pc: state.pc, caughtSpecies: state.caughtSpecies,
       badges: state.badges,
@@ -2133,6 +2140,10 @@
       if (typeof d.hyperBalls === 'number') state.hyperBalls = d.hyperBalls;
       if (typeof d.potions === 'number') state.potions = Math.max(0, d.potions);
       if (typeof d.revives === 'number') state.revives = Math.max(0, d.revives);
+      if (typeof d.teleports === 'number') state.teleports = Math.max(0,d.teleports);
+      if (Array.isArray(d.discoveredZones)) state.discoveredZones=[...new Set(['argenta',...d.discoveredZones.filter(k=>ZONES[k]&&!k.endsWith('_arena')&&!k.startsWith('shop_')&&!k.startsWith('tower_'))])];
+      else state.discoveredZones=[...new Set(['argenta',d.zone].filter(k=>ZONES[k]&&!k.endsWith('_arena')&&!k.startsWith('shop_')&&!k.startsWith('tower_')))];
+      markZoneDiscovered(state.zone);
       if (typeof d.money === 'number') state.money = d.money;
       state.bikeOwned = d.bikeOwned === true;
       state.bikeActive = state.bikeOwned && d.bikeActive === true;
@@ -2257,6 +2268,7 @@
     const exit = getZone().exits[dir];
     if (!exit) return false;
     state.zone = exit.to;
+    markZoneDiscovered(state.zone);
     state.player.x = exit.x;
     state.player.y = exit.y;
     state.follower = { x: exit.x, y: exit.y, dir };
@@ -2586,6 +2598,7 @@
   }
 
   function interact() {
+    if(menuOverlay.classList.contains('open') && teleportMenuActive){const destinations=getTeleportDestinations();if(destinations.length)useTeleport(destinations[teleportCursor]);return;}
     if(menuOverlay.classList.contains('open') && bagHealSelection){
       if(state.team.length){if(state.team[bagHealCursor]?.hp<=0)useBagRevive(bagHealCursor);else useBagPotion(bagHealCursor);}
       return;
@@ -3114,6 +3127,31 @@
     showDialog([mon.name+' revient à la vie !','Il récupère '+mon.hp+' PV.']);
   }
 
+  let teleportMenuActive=false, teleportCursor=0;
+  function getTeleportDestinations(){return (state.discoveredZones||['argenta']).filter(k=>ZONES[k]&&ZONES[k].map&&!k.endsWith('_arena')&&!k.startsWith('shop_')&&!k.startsWith('tower_'));}
+  function findTeleportLanding(zoneKey){
+    const map=ZONES[zoneKey]?.map;if(!map)return {x:15,y:13};
+    const start={x:15,y:13},queue=[start],seen=new Set([start.x+','+start.y]);
+    while(queue.length){const p=queue.shift(),tile=map[p.y]?.[p.x];if(tile!==undefined&&!SOLID.has(tile)&&![16,17,18,19,22].includes(tile))return p;
+      for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]){const x=p.x+dx,y=p.y+dy,key=x+','+y;if(x<1||y<1||y>=map.length-1||x>=map[0].length-1||seen.has(key))continue;seen.add(key);queue.push({x,y});}}
+    return {x:15,y:13};
+  }
+  function openTeleportMenu(){
+    if(state.teleports<=0){showDialog(['Tu ne possèdes aucune Téléportation.','Achète-en une dans un Pokéshop pour 20 000¥.']);return;}
+    const destinations=getTeleportDestinations();if(!destinations.length){showDialog(['Aucune zone découverte.']);return;}
+    teleportMenuActive=true;teleportCursor=Math.max(0,destinations.indexOf(state.zone));renderTeleportMenu();menuOverlay.classList.add('open');
+  }
+  function renderTeleportMenu(){
+    const destinations=getTeleportDestinations();teleportCursor=Math.max(0,Math.min(teleportCursor,destinations.length-1));
+    menuOverlay.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>🌀 TÉLÉPORTATION</b><button id="closeTeleportBtn">FERMER</button></div><div style="margin-bottom:7px;">Rappels en stock : '+state.teleports+'<br><small>Seules les zones déjà visitées sont accessibles.</small></div>'+destinations.map((key,i)=>'<div class="menu-row" data-teleport-zone="'+key+'" style="outline:'+(i===teleportCursor?'3px solid #d84030':'none')+';background:'+(i===teleportCursor?'#fff2a8':'')+';"><b>'+(i===teleportCursor?'▶ ':'')+(ZONES[key].name||key)+'</b><span>'+(key===state.zone?'ICI':'')+'</span></div>').join('')+'<div style="font-size:10px;margin-top:6px;">▲ ▼ : choisir · A : se téléporter · B : fermer</div>';
+    menuOverlay.querySelector('#closeTeleportBtn').onclick=closeMenu;menuOverlay.querySelectorAll('[data-teleport-zone]').forEach((el,i)=>el.onclick=()=>{teleportCursor=i;useTeleport(destinations[i]);});
+  }
+  function useTeleport(destination){
+    if(!teleportMenuActive)return;if(state.teleports<=0){closeMenu();showDialog(['Tu n’as plus de Téléportation !']);return;}
+    if(!getTeleportDestinations().includes(destination)){showDialog(['Cette zone n’a pas encore été découverte.']);return;}
+    const landing=findTeleportLanding(destination);state.teleports--;state.zone=destination;state.player={...state.player,x:landing.x,y:landing.y,dir:'down'};state.follower={x:Math.max(1,landing.x-1),y:landing.y,dir:'down'};
+    markZoneDiscovered(destination);closeMenu();beep(1120,0.2);showDialog(['Téléportation réussie !','Destination : '+ZONES[destination].name]);
+  }
   function openBagMenu(refresh = false) {
     if (menuOverlay.classList.contains('open') && !refresh) { closeMenu(); return; }
     const items = [
@@ -3122,6 +3160,7 @@
       {symbol:'🟣', name:'Hyper Ball', desc:'Une Ball très efficace pour capturer.', count:state.hyperBalls},
       {symbol:'🧪', name:'Potion', desc:'Soigne 50 PV à un Pokémon de ton équipe.', count:state.potions},
       {symbol:'✨', name:'Rappel', desc:'Réanime un Pokémon K.O. avec la moitié de ses PV.', count:state.revives},
+      {symbol:'🌀', name:'Téléportation', desc:'Permet de rejoindre une zone déjà découverte.', count:state.teleports},
       {symbol:'🚲', name:'Vélo', desc:state.bikeOwned ? (state.bikeActive ? 'Possédé · Activé' : 'Possédé · Désactivé') : 'Non possédé', count:state.bikeOwned ? 1 : 0}
     ];
     menuOverlay.innerHTML = `
@@ -3201,6 +3240,10 @@
         <button id="buyHeal">120¥</button>
       </div>
       <div class="menu-row">
+        <div><b>Téléportation</b> (Stock : ${state.teleports})<br>Voyage vers une zone déjà découverte</div>
+        <button id="buyTeleport">20 000¥</button>
+      </div>
+      <div class="menu-row">
         <div><b>Vélo</b><br>${state.bikeOwned ? "Déjà acheté — déplacement rapide" : "Permet de se déplacer plus vite"}</div>
         <button id="buyBike" ${state.bikeOwned ? "disabled" : ""}>${state.bikeOwned ? "ACHETÉ" : "10 000¥"}</button>
       </div>
@@ -3229,6 +3272,9 @@
     menuOverlay.querySelector('#buyPotion').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.money >= 60) { state.money -= 60; state.potions += 1; beep(900, 0.1); openShopMenu(true); }
       else beep(180, 0.12);
+    };
+    menuOverlay.querySelector('#buyTeleport').onclick = (e) => { e.preventDefault(); e.stopPropagation();
+      if(state.money>=20000){state.money-=20000;state.teleports+=1;beep(1120,0.12);openShopMenu(true);} else beep(180,0.12);
     };
     menuOverlay.querySelector('#buyBike').onclick = (e) => { e.preventDefault(); e.stopPropagation();
       if (state.bikeOwned) return;
@@ -3315,6 +3361,7 @@
     {label:'POKÉDEX', icon:'📖', action:openDexMenu},
     {label:'BADGES', icon:'🏅', action:openBadgesMenu},
     {label:'CARTE DU MONDE', icon:'🗺️', action:openWorldMap},
+    {label:'TÉLÉPORTATION', icon:'🌀', action:openTeleportMenu},
     {label:'VÉLO', icon:'🚲', action:toggleBike},
     {label:'SAUVEGARDES', icon:'💾', action:openSaveMenu},
     {label:'SON', icon:'🔊', action:toggleSound}
@@ -3344,7 +3391,7 @@
     if(audioBtn)audioBtn.textContent='SON: '+(soundOn?'ON':'OFF');
     if(soundOn)startMusic();else stopMusic();
   }
-  function closeMenu() { quickMenuActive=false;bagHealSelection=false;menuOverlay.classList.remove('open'); }
+  function closeMenu() { quickMenuActive=false;bagHealSelection=false;teleportMenuActive=false;menuOverlay.classList.remove('open'); }
 
   function updateBikeButton() {
     const btn = document.getElementById('btnBikeToggle');
@@ -4060,6 +4107,7 @@
 
   function pressDirection(dir){
     startMusic();
+    if(menuOverlay.classList.contains('open') && teleportMenuActive){const len=getTeleportDestinations().length;if(len){if(dir==='down'||dir==='right')teleportCursor=(teleportCursor+1)%len;else if(dir==='up'||dir==='left')teleportCursor=(teleportCursor+len-1)%len;renderTeleportMenu();beep(440,0.03);}return;}
     if(menuOverlay.classList.contains('open') && bagHealSelection){
       if(dir==='down'||dir==='right')bagHealCursor=(bagHealCursor+1)%Math.max(1,state.team.length);
       else if(dir==='up'||dir==='left')bagHealCursor=(bagHealCursor+state.team.length-1)%Math.max(1,state.team.length);
