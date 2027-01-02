@@ -1809,6 +1809,45 @@
       map:makeTowerFloor(floor)
     };
   }
+  // Six dresseurs attendent le joueur à chacun des 15 étages de la Tour Voltchu.
+  // Leurs positions sont choisies parmi les cases réellement praticables du labyrinthe.
+  const towerTrainerNames = ['Technicien Axel','Stratège Mila','Gardien Noé','Experte Iris','Maître des étages','Dresseur vétéran'];
+  for(let floor=1;floor<=15;floor++){
+    const map=ZONES['tower_'+floor].map;
+    const candidates=[];
+    for(let y=2;y<ROWS-2;y++)for(let x=2;x<COLS-2;x++){
+      if(map[y][x]!==3)continue;
+      if(x>=13&&x<=17&&y>=19&&y<=22)continue;
+      if(x===15&&y===9)continue;
+      candidates.push({x,y});
+    }
+    // Répartit les six positions dans différentes parties du labyrinthe.
+    const chosen=[];
+    while(chosen.length<6&&candidates.length){
+      let bestIndex=0,bestScore=-Infinity;
+      for(let i=0;i<candidates.length;i++){
+        const p=candidates[i];
+        const minDistance=chosen.length?Math.min(...chosen.map(q=>Math.abs(p.x-q.x)+Math.abs(p.y-q.y))):99;
+        const edgeSpread=Math.abs(p.x-15)*0.35+Math.abs(p.y-12)*0.2;
+        const score=minDistance+edgeSpread;
+        if(score>bestScore){bestScore=score;bestIndex=i;}
+      }
+      chosen.push(candidates.splice(bestIndex,1)[0]);
+    }
+    TRAINERS['tower_'+floor]=chosen.map((p,i)=>{
+      const level=Math.min(88,25+floor*3+i*2);
+      const first=towerPool[(floor*3+i*2)%towerPool.length];
+      const second=towerPool[(floor*5+i*3+7)%towerPool.length];
+      return {
+        id:'t_tower_'+floor+'_'+(i+1),
+        name:towerTrainerNames[i]+' '+(floor<10?'0':'')+floor,
+        x:p.x,y:p.y,homeX:p.x,homeY:p.y,dir:['down','left','right','up'][i%4],
+        range:0,sight:0,reward:Math.round((350+floor*115)*(1+i*0.08)),
+        defeated:false,moveTimer:0,
+        team:[makeMonster(first,level),makeMonster(second,Math.min(90,level+2))]
+      };
+    });
+  }
   const SOLID = new Set([1, 4, 5, 7, 8, 9, 10, 11, 13, 15, 20, 23, 24, 25, 26]);
   const sylvarionRoam = { x:15, y:9, visible:true, phaseAt:Date.now(), moveAt:Date.now() };
   const dracoryxRoam = { x:15, y:9, visible:true, phaseAt:Date.now(), moveAt:Date.now() };
