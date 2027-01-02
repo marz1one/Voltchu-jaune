@@ -1260,7 +1260,7 @@
     // Tous les emplacements restent dans la grande salle accessible après le couloir.
     for(let y=15;y<=22;y++) for(let x=5;x<=24;x++) spots.push({x,y});
     for(let i=spots.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[spots[i],spots[j]]=[spots[j],spots[i]];}
-    trainers.forEach((tr,i)=>{const p=spots[i];if(p){tr.x=p.x;tr.y=p.y;tr.homeX=p.x;tr.homeY=p.y;tr.dir='down';tr.range=0;tr.sight=0;}});
+    trainers.forEach((tr,i)=>{const p=spots[i];if(p){tr.x=p.x;tr.y=p.y;tr.homeX=p.x;tr.homeY=p.y;tr.dir='down';tr.range=0;tr.sight=8;tr.defeated=false;tr.defeatedAt=0;}});
   }
   ['azuria_arena','desert_arena','jungle_arena','astral_arena','monts_arena','gouffre_arena'].forEach(scatterArenaTrainers);
 
@@ -2409,17 +2409,37 @@
     beep(340, 0.14, 'sawtooth', 0.06);
   }
 
+  const TRAINER_RETRY_COOLDOWN = 30 * 60 * 1000;
+  function isArenaOrTower(zoneKey = state.zone) {
+    return zoneKey.endsWith('_arena') || zoneKey.startsWith('tower_') || zoneKey === 'elite_arena';
+  }
+  function refreshTrainerCooldown(trainer, zoneKey = state.zone) {
+    if (!trainer.defeated || isArenaOrTower(zoneKey)) return;
+    const wonAt = Number(trainer.defeatedAt || 0);
+    if (wonAt && Date.now() - wonAt >= TRAINER_RETRY_COOLDOWN) {
+      trainer.defeated = false;
+      trainer.defeatedAt = 0;
+      trainer.moveTimer = 0;
+      trainer.x = trainer.homeX;
+      trainer.y = trainer.homeY;
+    }
+  }
+
   function checkTrainerSight() {
     if (state.mode !== 'explore') return;
     const px = state.player.x, py = state.player.y;
+    const inTower = state.zone.startsWith('tower_');
     for (const t of getZoneTrainers()) {
-      if (t.defeated) continue;
+      refreshTrainerCooldown(t);
+      if (t.defeated || state._pendingTrainerBattle === t || activeTrainer === t) continue;
       const dx = px - t.x, dy = py - t.y;
-      const seesPlayer =
+      const towerSees = inTower && ((dy === 0 && Math.abs(dx) <= 8 && dx !== 0) || (dx === 0 && Math.abs(dy) <= 8 && dy !== 0));
+      const seesPlayer = towerSees || (
         (t.dir === 'right' && dy === 0 && dx > 0 && dx <= t.sight) ||
         (t.dir === 'left'  && dy === 0 && dx < 0 && -dx <= t.sight) ||
         (t.dir === 'down'  && dx === 0 && dy > 0 && dy <= t.sight) ||
-        (t.dir === 'up'    && dx === 0 && dy < 0 && -dy <= t.sight);
+        (t.dir === 'up'    && dx === 0 && dy < 0 && -dy <= t.sight)
+      );
       if (seesPlayer) {
         const stepX = Math.sign(dx), stepY = Math.sign(dy);
         let blocked = false;
@@ -2899,6 +2919,7 @@
             return;
           }
           b.trainer.defeated = true;
+          b.trainer.defeatedAt = isArenaOrTower(state.zone) ? 0 : Date.now();
           const wonOndine = b.trainer.id === 't_azu_boss';
           const wonRayan = b.trainer.id === 't_dar_boss';
           const wonFlora = b.trainer.id === 't_jga_boss';
