@@ -3212,13 +3212,14 @@
   }
   function renderTeleportMenu(){
     const destinations=getTeleportDestinations();teleportCursor=Math.max(0,Math.min(teleportCursor,destinations.length-1));
-    menuOverlay.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>🌀 TÉLÉPORTATION</b><button id="closeTeleportBtn">FERMER</button></div><div style="margin-bottom:7px;">Dispositif permanent : utilisations illimitées<br><small>Seules les zones déjà visitées sont accessibles.</small></div>'+destinations.map((key,i)=>'<div class="menu-row" data-teleport-zone="'+key+'" style="outline:'+(i===teleportCursor?'3px solid #d84030':'none')+';background:'+(i===teleportCursor?'#fff2a8':'')+';"><b>'+(i===teleportCursor?'▶ ':'')+(ZONES[key].name||key)+'</b><span>'+(key===state.zone?'ICI':'')+'</span></div>').join('')+'<div style="font-size:10px;margin-top:6px;">▲ ▼ : choisir · A : se téléporter · B : fermer</div>';
+    menuOverlay.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><b>🌀 TÉLÉPORTATION</b><button id="closeTeleportBtn">FERMER</button></div><div style="margin-bottom:7px;">Dispositif permanent : utilisations illimitées<br><b>Coût par téléportation : 3 000¥</b><br><small>Seules les zones déjà visitées sont accessibles.</small></div>'+destinations.map((key,i)=>'<div class="menu-row" data-teleport-zone="'+key+'" style="outline:'+(i===teleportCursor?'3px solid #d84030':'none')+';background:'+(i===teleportCursor?'#fff2a8':'')+';"><b>'+(i===teleportCursor?'▶ ':'')+(ZONES[key].name||key)+'</b><span>'+(key===state.zone?'ICI':'')+'</span></div>').join('')+'<div style="font-size:10px;margin-top:6px;">▲ ▼ : choisir · A : se téléporter · B : fermer</div>';
     menuOverlay.querySelector('#closeTeleportBtn').onclick=closeMenu;menuOverlay.querySelectorAll('[data-teleport-zone]').forEach((el,i)=>el.onclick=()=>{teleportCursor=i;useTeleport(destinations[i]);});
   }
   function useTeleport(destination){
     if(!teleportMenuActive)return;if(!state.teleports){closeMenu();showDialog(['Tu ne possèdes pas le dispositif de Téléportation !']);return;}
     if(!getTeleportDestinations().includes(destination)){showDialog(['Cette zone n’a pas encore été découverte.']);return;}
-    const landing=findTeleportLanding(destination);state.zone=destination;state.player={...state.player,x:landing.x,y:landing.y,dir:'down'};state.follower={x:Math.max(1,landing.x-1),y:landing.y,dir:'down'};
+    if(state.money<3000){closeMenu();showDialog(['Téléportation impossible !','Il faut 3 000¥ pour voyager.','Argent disponible : '+state.money+'¥']);beep(190,0.12);return;}
+    const landing=findTeleportLanding(destination);state.money-=3000;state.zone=destination;state.player={...state.player,x:landing.x,y:landing.y,dir:'down'};state.follower={x:Math.max(1,landing.x-1),y:landing.y,dir:'down'};
     markZoneDiscovered(destination);closeMenu();beep(1120,0.2);showDialog(['Téléportation réussie !','Destination : '+ZONES[destination].name]);
   }
   function openBagMenu(refresh = false) {
